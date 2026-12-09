@@ -1,0 +1,9 @@
+numpy==2.5.5
+pandas==3.1.1
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+
+# Forecast training also requires PyTorch. The recorded H100 environment used
+# torch 2.9.1+cu128, Python 3.12.3 and CUDA 12.8; see results/environment.json.
+# EnergyPlus is a separate installation selected with ENERGYPLUS_ROOT.

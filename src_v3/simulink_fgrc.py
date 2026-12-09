@@ -1,0 +1,160 @@
+"""Simulink-style block diagrams of the FGRC controller (drawn with matplotlib;
+no MATLAB/Simulink execution). Reuses the Sheet primitives from the earlier
+controller-architecture package."""
+import sys
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+PKG = ROOT.parents[1]/'outputs/Controller_Simulink_Architecture_20261203/source'
+sys.path.insert(0, str(PKG))
+import draw_controller as dc
+from matplotlib.patches import Circle, Rectangle
+dc.FIG = ROOT/'results/v3/figures_color'
+S, INK, COL = dc.Sheet, dc.INK, dc.COL
+
+def sumb(d, id, x, y, signs='++', r=.3):
+    d.ax.add_patch(Circle((x, y), r, fc=COL['guard'][0], ec=COL['guard'][1], lw=1, zorder=4))
+    d.text(x, y, 'Σ', fs=10, color=INK)
+    d.nodes.append(dict(id=id, x=x-r, y=y-r, w=2*r, h=2*r, label='Σ', role='guard', shape='sum'))
+    return signs
+
+def save_png_only(d):
+    d.save()
+
+def closed_loop():
+    d = S('fgrc_01_closed_loop', 'A   FGRC closed loop: supervisor, command hold and EnergyPlus plant', w=26, h=12.5, figsize=(7.6, 3.75))
+    d.block('clock', .45, 9.2, 2.9, 1.3, 'Clock / calendar\nNative schedule u⁰(t)', 'signal')
+    d.block('forecast', .45, 7.2, 2.9, 1.5, 'Occupancy forecaster\n32 scenarios + 5\nstress paths, H = 36', 'model')
+    d.block('weather', .45, 5.2, 2.9, 1.3, 'Causal weather\npath (prev. day)', 'signal')
+    d.bar('bc', 4.2, 4.9, 6.0, '', above=False); d.text(5.5, 4.45, 'Bus Creator', fs=7.5, color=INK)
+    d.wire([(3.35, 9.85), (4.2, 9.85)], vector=True)
+    d.wire([(3.35, 7.95), (4.2, 7.95)], vector=True)
+    d.wire([(3.35, 5.85), (4.2, 5.85)], vector=True)
+    d.block('fgrc', 5.4, 6.4, 3.6, 2.6, 'FGRC supervisor\n(subsystem B)\nladder κ = 1, ½, 0\nTₛ = 900 s', 'guard')
+    d.wire([(4.35, 7.7), (5.4, 7.7)], 'bus', (4.88, 8.0), vector=True)
+    d.block('rate', 9.9, 7.05, 2.5, 1.3, 'Rate Transition\n900 → 300 s\nZero-order hold', 'guard')
+    d.wire([(9.0, 7.7), (9.9, 7.7)], 'u [5]', (9.45, 8.0), vector=True)
+    d.block('sat', 12.95, 7.1, 2.2, 1.2, 'Saturation\n23.3–29.4 °C', 'guard', fs=7)
+    d.wire([(12.4, 7.7), (12.95, 7.7)], vector=True)
+    d.block('plant', 15.8, 6.3, 3.5, 2.8, 'EnergyPlus plant\n5-zone office\nVAV + native loops\nTₛ = 300 s', 'plant')
+    d.wire([(15.15, 7.7), (15.8, 7.7)], 'Tₛₚ', (15.47, 8.0), vector=True)
+    d.block('dist', 15.6, 10.1, 3.9, 1.0, 'Weather file + measured-\npresence replay (A/B/C)', 'plant', fs=7)
+    d.wire([(17.55, 10.1), (17.55, 9.1)], vector=True)
+    d.bar('sel', 20.3, 5.6, 4.2, 'Bus Selector', above=False)
+    d.wire([(19.3, 7.7), (20.3, 7.7)], vector=True)
+    d.scope('sT', 21.6, 8.3, 2.2, 1.05, 'Zone temperature', 'T [5]')
+    d.scope('sE', 21.6, 6.3, 2.2, 1.05, 'HVAC electricity', 'E [1]')
+    d.wire([(20.45, 8.85), (21.6, 8.85)], vector=True)
+    d.wire([(20.45, 6.85), (21.6, 6.85)])
+    # Feedback: exposure state and history
+    d.block('expo', 9.4, 2.3, 4.2, 1.5, 'Exposure integrator\nXᵢ = Σ oᵢ·d(Tᵢ)·Δt\n(subsystem D)', 'signal')
+    d.dot(20.0, 7.7)
+    d.wire([(20.0, 7.7), (20.0, 3.05), (13.6, 3.05)], 'T, o measured', (17.0, 3.35), vector=True)
+    d.block('mem', 4.9, 2.3, 3.6, 1.5, 'Unit Delay z⁻¹\nTₖ₋₁, thermal mass\nvisit state', 'signal')
+    d.wire([(9.4, 3.05), (8.5, 3.05)], 'X [5]', (8.95, 3.35), vector=True)
+    d.wire([(4.9, 3.05), (3.9, 3.05), (3.9, 5.2), (4.2, 5.2)], vector=True)
+    d.block('log', 14.5, .9, 5.0, .9, 'Decision log: tier, |A|, J, runtime', 'scope', fs=7)
+    d.dot(7.2, 8.9); d.wire([(7.2, 9.0), (7.2, 11.4), (25.3, 11.4), (25.3, 1.35), (19.5, 1.35)], 'tier, |A|, J [3]', (11.0, 11.68), dashed=True)
+    d.legend(); d.save()
+
+def supervisor():
+    d = S('fgrc_02_supervisor', 'B   FGRC supervisor subsystem: ensemble rollout and feasibility ladder', w=29, h=14.5, figsize=(7.9, 4.0))
+    d.text(.3, 9.75, 'In1', ha='left', color=INK)
+    d.wire([(.3, 9.3), (1.6, 9.3)], vector=True)
+    d.bar('sel', 1.6, 6.8, 5.0, '', above=False); d.text(.9, 6.35, 'Bus\nSelector', fs=7.2, color=INK)
+    d.block('lib', 3.0, 11.1, 3.0, 1.3, 'Candidate library\n126 = 42 × {3,6,12}', 'signal')
+    d.block('roll', 7.0, 8.3, 3.6, 3.0, 'Ensemble rollout\n5 ridge models\n37 paths × H = 36\nrecovery tail κᵣ', 'model')
+    d.wire([(6.0, 11.75), (8.8, 11.75), (8.8, 11.3)], 'U [126×36×5]', (7.4, 12.05), vector=True)
+    d.wire([(1.75, 10.6), (7.0, 10.6)], 'T, Tₖ₋₁, M, X', (4.3, 10.88), vector=True)
+    d.wire([(1.75, 9.0), (7.0, 9.0)], 'p̂, w', (4.3, 9.28), vector=True)
+    d.block('env', 3.0, 4.6, 3.0, 1.2, 'Error envelope\n[ℓₖ, uₖ] (36 steps)', 'model', fs=7)
+    # three tier gains
+    ys = [9.95, 8.15, 6.35]
+    for j, (y, k) in enumerate(zip(ys, ['κ₀ = 1', 'κ₁ = ½', 'κ₂ = 0'])):
+        d.block(f'g{j}', 11.9, y-.55, 1.5, 1.1, k, 'guard', 'gainR', fs=8)
+        d.block(f'pk{j}', 14.3, y-.55, 2.3, 1.1, 'Peak bound\nmax over paths' if j < 2 else 'Peak (nominal)\ntail of 4/32', 'model', fs=6.5)
+        d.wire([(13.4, y), (14.3, y)], vector=True)
+        d.block(f'c{j}', 17.4, y-.5, 1.4, 1.0, '≤ B', 'guard', fs=9)
+        d.wire([(16.6, y), (17.4, y)], f'S{j}', (17.0, y+.3), vector=True)
+        d.block(f'and{j}', 19.6, y-.5, 1.3, 1.0, 'AND', 'guard', fs=8)
+        d.wire([(18.8, y), (19.6, y)], vector=True)
+        d.wire([(10.9, y), (11.9, y)], vector=True)
+    d.wire([(10.6, 9.95), (10.9, 9.95), (10.9, 6.35)], 'T̂ paths', (10.25, 7.4), vector=True, arrow=False)
+    d.dot(10.9, 8.15); d.dot(10.9, 9.95)
+    d.wire([(6.0, 5.2), (11.2, 5.2), (11.2, 9.65), (11.9, 9.65)], 'ℓ, u', (8.5, 5.48), vector=True, dashed=True)
+    d.dot(11.2, 7.85); d.wire([(11.2, 7.85), (11.9, 7.85)], vector=True, dashed=True)
+    d.block('B', 17.3, 3.3, 1.6, .9, 'B = 0.25\nK·h', 'signal', fs=7)
+    d.wire([(18.1, 4.2), (18.1, 5.85)])
+    d.block('valid', 14.3, 3.3, 2.3, .9, 'Model-valid\n|ΔT| ≤ 2 K', 'guard', fs=7)
+    d.wire([(16.6, 3.75), (16.95, 3.75), (16.95, 2.6), (20.25, 2.6), (20.25, 5.85)], vector=True)
+    d.text(18.6, 2.3, 'valid mask → all AND blocks', fs=6.5)
+    d.block('prio', 21.8, 5.6, 2.2, 5.0, 'Priority\nselector\n\nfirst\nnon-empty\ntier j*\n\nelse tier 3:\nall valid', 'guard', fs=7)
+    for y in ys: d.wire([(20.9, y), (21.8, y)], f'', None, vector=True)
+    d.block('J', 21.4, 11.5, 3.0, 1.3, 'J = J_E + λ J_X\nλ = 1', 'model', fs=7.5)
+    d.wire([(10.6, 11.0), (11.2, 11.0), (11.2, 12.15), (21.4, 12.15)], 'J_E, J_X [126]', (16.5, 12.45), vector=True)
+    d.block('argmin', 24.7, 7.4, 2.3, 1.6, 'Masked\nargmin J\nover A(j*)', 'model', fs=7.5)
+    d.wire([(24.0, 8.2), (24.7, 8.2)], 'A(j*)', (24.35, 8.5), vector=True)
+    d.wire([(22.9, 11.5), (22.9, 11.0), (25.85, 11.0), (25.85, 9.0)], vector=True)
+    d.wire([(25.85, 7.4), (25.85, 6.3), (27.6, 6.3)], 'u* [5]', (27.0, 5.95), vector=True)
+    d.wire([(22.9, 5.6), (22.9, 4.3), (27.6, 4.3)], 'tier [1]', (25.3, 4.58), dashed=True)
+    d.wire([(1.75, 7.2), (2.4, 7.2), (2.4, 5.2), (3.0, 5.2)], vector=True)
+    d.wire([(1.75, 8.0), (2.4, 8.0), (2.4, 3.75), (14.3, 3.75)], dashed=True, arrow=True)
+    d.legend(); d.save()
+
+def predictor():
+    d = S('fgrc_03_predictor', 'C   Linearized thermal predictor (one ensemble member)', w=22, h=9.6, figsize=(7.4, 3.25))
+    d.text(11.6, 8.5, 'xₖ₊₁ = F xₖ + G uₖ + E wₖ,   yₖ = C xₖ,   x = [T; Tₖ₋₁; M] ∈ ℝ¹⁵', fs=9.5, color=INK)
+    d.bar('mux', 2.4, 4.3, 3.0, 'Mux', above=False)
+    for y, l in [(6.8, 'Tₛₚ [5]'), (5.8, 'o [5]'), (4.8, 'T_out, I_sol')]:
+        d.text(.25, y+.25, l, fs=7, color=INK, ha='left'); d.wire([(.25, y), (2.4, y)])
+    d.block('G', 3.7, 6.2, 1.5, 1.2, 'G', 'model', 'gainR', fs=13)
+    d.block('E', 3.7, 4.2, 1.5, 1.2, 'E', 'model', 'gainR', fs=13)
+    d.wire([(2.55, 6.8), (3.7, 6.8)], 'u', (3.1, 7.1), vector=True)
+    d.wire([(2.55, 4.8), (3.7, 4.8)], 'w', (3.1, 5.1), vector=True)
+    sumb(d, 'sum', 6.6, 5.8)
+    d.wire([(5.2, 6.8), (6.6, 6.8), (6.6, 6.1)], vector=True)
+    d.wire([(5.2, 4.8), (6.6, 4.8), (6.6, 5.5)], vector=True)
+    d.block('delay', 8.0, 5.15, 2.0, 1.3, 'z⁻¹\nTₛ = 300 s', 'guard', fs=10)
+    d.wire([(6.9, 5.8), (8.0, 5.8)], 'xₖ₊₁', (7.45, 6.12), vector=True)
+    d.block('C', 12.3, 5.2, 1.5, 1.2, 'C', 'model', 'gainR', fs=13)
+    d.wire([(10.0, 5.8), (12.3, 5.8)], 'xₖ [15]', (11.2, 6.12), vector=True)
+    d.block('clip', 14.6, 5.2, 2.2, 1.2, 'Saturation\n|ΔT| ≤ 2 K', 'guard', fs=7.5)
+    d.wire([(13.8, 5.8), (14.6, 5.8)], vector=True)
+    d.scope('sT', 18.3, 5.25, 2.3, 1.1, 'Predicted T̂', 'ŷ [5]')
+    d.wire([(16.8, 5.8), (18.3, 5.8)], vector=True)
+    d.block('F', 8.1, 2.1, 1.8, 1.2, 'F', 'model', 'gainL', fs=13)
+    d.dot(11.0, 5.8); d.wire([(11.0, 5.8), (11.0, 2.7), (9.9, 2.7)], vector=True)
+    d.wire([(8.1, 2.7), (6.6, 2.7), (6.6, 5.5)], vector=True)
+    d.text(6.15, 3.0, '+', fs=9, color=INK)
+    d.block('P', 12.3, 2.3, 2.6, 1.0, 'HVAC power gain\nÊₖ = max(hᵀ zₖ, 0)', 'model', fs=6.5)
+    d.dot(11.6, 5.8); d.wire([(11.6, 5.8), (11.6, 2.8), (12.3, 2.8)], vector=True)
+    d.scope('sE', 18.3, 2.25, 2.3, 1.1, 'Predicted energy')
+    d.wire([(14.9, 2.8), (18.3, 2.8)])
+    d.text(4.4, 1.3, 'F, G, E: finite-difference Jacobians of the ridge step map at the operating point (Section 4).', fs=6.8, ha='left')
+    d.legend(); d.save()
+
+def exposure():
+    d = S('fgrc_04_exposure_recovery', 'D   Exposure integrator with visit reset and recovery law κᵣ', w=22, h=10, figsize=(7.4, 3.4))
+    d.text(.6, 7.0, 'T [5]', color=INK); d.wire([(1.2, 7.0), (2.2, 7.0)], vector=True)
+    d.block('dz', 2.2, 6.4, 2.3, 1.2, 'Dead Zone\n[22, 25] °C', 'guard', fs=7.5)
+    d.block('abs', 5.2, 6.4, 1.6, 1.2, '|u|', 'guard', fs=9)
+    d.wire([(4.5, 7.0), (5.2, 7.0)], vector=True)
+    d.block('prod', 7.6, 6.0, 1.4, 1.6, '×', 'guard', fs=14)
+    d.wire([(6.8, 7.0), (7.6, 7.0)], 'd(T)', (7.2, 7.3), vector=True)
+    d.text(.6, 4.4, 'o [5]', color=INK); d.wire([(1.2, 4.4), (7.0, 4.4), (7.0, 6.4), (7.6, 6.4)], vector=True)
+    d.block('dt', 9.7, 6.3, 1.4, 1.0, 'Δt', 'model', 'gainR', fs=9)
+    d.wire([(9.0, 6.8), (9.7, 6.8)], vector=True)
+    d.block('int', 11.9, 5.9, 2.6, 1.8, 'Discrete-Time\nIntegrator\n(external reset)', 'signal', fs=7.5)
+    d.wire([(11.1, 6.8), (11.9, 6.8)], vector=True)
+    d.block('reset', 8.3, 2.6, 3.0, 1.2, 'Two vacant bins\n(o = 0 for 10 min)', 'guard', fs=7)
+    d.dot(4.0, 4.4); d.wire([(4.0, 4.4), (4.0, 3.2), (8.3, 3.2)], vector=True)
+    d.wire([(11.3, 3.2), (13.2, 3.2), (13.2, 5.9)], 'reset', (12.6, 3.5))
+    d.wire([(14.5, 6.8), (15.6, 6.8)], 'X [5]', (15.05, 7.1), vector=True)
+    d.block('rule', 15.6, 5.4, 3.0, 2.8, 'Recovery law κᵣ\n23.3 °C if T > 24.6\nor X > 0.8B ∧ T > 24.0\nelse 23.9 °C', 'guard', fs=6.8)
+    d.wire([(18.6, 6.8), (20.3, 6.8)], 'Tₛₚ,rec [5]', (19.45, 7.1), vector=True)
+    d.dot(1.8, 7.0); d.wire([(1.8, 7.0), (1.8, 8.7), (16.2, 8.7), (16.2, 8.2)], vector=True)
+    d.scope('sX', 19.4, 2.4, 2.1, 1.05, 'Exposure X'); d.dot(15.2, 6.8)
+    d.wire([(15.2, 6.8), (15.2, 2.95), (19.4, 2.95)], 'X → ladder (B), scope', (17.3, 3.25), vector=True)
+    d.legend(); d.save()
+
+if __name__ == '__main__':
+    closed_loop(); supervisor(); predictor(); exposure(); print('ok')

@@ -1,0 +1,28 @@
+\begin{table*}[!t]
+\centering
+\caption{Pre-declared dominance criterion against scenario MPC ($w=2$): no more HVAC electricity, no less event reduction and no more breaches above \SI{0.25}{\kelvin\hour}, with at least one strict improvement.}
+\label{tab:criterion}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+ & Feb--A & Feb--B & Feb--C & Dec--A & Dec--B & Dec--C & Pooled & Passed\\
+\midrule
+Reactive & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+Scenario MPC ($w=6$) & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+Episode budget ($w=2$) & -- & -- & -- & \checkmark & -- & -- & -- & 1/6\\
+Episode budget ($w=6$) & \checkmark & -- & -- & \checkmark & \checkmark & -- & -- & 3/6\\
+Soft recovery ($w=2$) & -- & -- & \checkmark & -- & -- & -- & -- & 1/6\\
+Soft recovery ($w=6$) & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+Fixed-margin ($w=6$) & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+\textbf{FGRC} ($w=2$) & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+\textbf{FGRC} ($w=6$) & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+FGRC, $B=0.10$ & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+FGRC, $B=0.50$ & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+FGRC, two tiers $\kappa=(1,0)$ & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+FGRC, no stress paths & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+FGRC, $\lambda=0$ & -- & -- & -- & -- & -- & -- & -- & 0/6\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

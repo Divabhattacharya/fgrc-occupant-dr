@@ -1,0 +1,159 @@
+Occupancy-aware cooling demand response under daily and occupied-episode
+exposure budgets
+
+Question and contribution sought
+The study asks whether defining comfort exposure around occupied-room episodes,
+rather than calendar days, changes the demand-response service that can be
+delivered at a given exposure level. The original event-window versus full-period
+accounting remains part of the evaluation. The controller adds measured-presence
+forecasting and feedback, but those ingredients alone are established methods.
+
+The proposed contribution is conditional on the results: a reproducible comparison
+that identifies when the accounting unit and occupancy uncertainty change the
+energy/comfort trade-off. It is not yet a demonstrated state-of-the-art controller.
+The use of an H100, a neural network, more data or a new acronym is not a novelty
+claim. No search can prove the absence of all equivalent prior work.
+
+Closest prior work and boundary of the claim
+Majumdar et al. (IGCC 2014, DOI 10.1109/IGCC.2014.7039173) combined probabilistic
+occupancy prediction with discomfort-history budgets. This rules out claiming
+that combining occupancy prediction and cumulative comfort feedback is new.
+Primary source: https://www.csl.cornell.edu/~albonesi/research/papers/igcc14.pdf
+
+Shi and Jones (2026, arXiv:2609.06698) developed running-average Kelvin-hour
+budget feedback, with BOPTEST cases and an occupied-home demonstration. This
+rules out claiming that a user-selected Kh budget or its feedback is new.
+Primary source: https://arxiv.org/abs/2609.06698
+
+Rousseau et al. (2025, arXiv:2510.00858) studied uncertainty-aware flexibility,
+feedback, rebound adaptation and comfort-aware valuation. Rebound accounting
+and uncertainty-aware provision must be treated as prior art.
+Primary source: https://arxiv.org/abs/2510.00858
+
+The ASHRAE URP-1883 development article (2023,
+DOI 10.1080/23744731.2023.2235971) already demonstrates the use of measured
+occupancy schedules in EnergyPlus prototypes. Replaying public measurements
+into a building emulator is therefore an experimental design choice, not a
+novel contribution by itself.
+Primary source: https://par.nsf.gov/servlets/purl/10493957
+
+These sources support a narrower comparative question. They do not establish
+that the present implementation is novel, superior or ready for a top venue.
+Faithful baseline reproduction and a fuller literature review remain necessary.
+
+Additional overlap identified in the targeted search:
+- Uncertainty-Aware Adaptive Control for Human-Centric Cyber-Physical Indoor
+  Spaces (CoDIT 2026, DOI 10.1109/CoDIT70676.2026.11631286) combines quantile
+  occupancy forecasting, conformal calibration and interval MPC. The publisher
+  abstract was checked. Conformal occupancy intervals plus MPC are not new.
+  https://ieeexplore.ieee.org/abstract/document/11631286/
+- Risk-Aware Model Training for Predictive Thermal Control of Buildings (2026)
+  places operational tail-risk costs in model training. The publisher's abstract
+  and method summary were checked; no faithful reproduction has been performed.
+  https://www.mdpi.com/2075-5309/16/13/2662
+- Dong and Lam, Building Simulation (2014), DOI 10.1007/s12273-013-0142-7,
+  report measured heating/cooling control with learned occupancy patterns.
+  Presence prediction connected to a physical controller is well-established.
+  https://www.sciopen.com/article/10.1007/s12273-013-0142-7
+
+Definition
+Let o_z(t) be recorded binary presence in room z, and let
+  d_z(t) = max(22 - T_z(t), 0) + max(T_z(t) - 25, 0).
+For occupied-room episode V, the reported exposure is
+  E_z,V = sum over t in V of o_z(t) d_z(t) Delta_t,
+where Delta_t is 1/12 hour. The evaluation temperature is the EnergyPlus
+interval mean. A room episode ends after ten consecutive minutes of recorded
+vacancy. It may include several occupants; it is not an identified person's visit.
+
+Daily and episode constraints are different
+If every episode is wholly contained within a day and exposure is non-negative,
+a daily bound B implies an episode bound B. The reverse does not follow: two
+episodes of 0.20 Kh each satisfy a 0.25 Kh episode bound but exceed a 0.25 Kh
+daily bound. An episode crossing midnight can also accumulate 0.20 Kh before
+and 0.20 Kh after midnight, meeting each daily bound while exceeding the episode
+bound. These are mathematical examples, not measured outcomes in this study.
+
+Consequently, equal numeric limits do not represent equal control stringency.
+The decisive comparison is a trade-off curve at comparable delivered service,
+with both total and worst-episode exposure reported. A calendar-based controller
+must not be made deliberately weak by choosing an unfavourable budget.
+
+Implemented controller
+The controller takes a new cooling-setpoint decision every fifteen minutes.
+Thirty-two whole occupancy sequences drawn from training data retain temporal
+persistence and cross-room dependence. A calibrated multihorizon neural forecast
+reweights the sequences. The plant predictor is an ensemble of five regressions
+identified with randomized commissioning actions, known HVAC schedules, thermal
+history and a causal previous-day weather profile.
+
+The controller evaluates 126 plans. Each holds a vector of cooling setpoints for
+15, 30 or 60 minutes and then returns to native control. Each three-hour prediction
+therefore contains at least two hours of native recovery. Only the first action
+is applied. The action space is finite and does not establish global optimality.
+
+The daily-budget and episode-budget variants limit an empirical upper-tail
+prediction score. Mean-forecast and scenario-based variants instead penalize
+predicted exposure in the objective. All share the same candidate library,
+forecasts, thermal predictor and actuator range. If a budget variant finds no
+feasible plan, it returns to native control and records that fallback.
+
+The empirical risk score is not calibrated to provide a finite-sample safety
+guarantee. Forecast distribution shift, unmodeled plant dynamics and delayed
+observations can still cause measured breaches. Such breaches must remain in
+the results. The online exposure estimate uses observable endpoint temperatures;
+the independent evaluator uses interval means and the recorded presence reference.
+
+Evidence and selection
+Three source studies provide chronological training, early-stopping, calibration
+and development data. The previous all-vacant calibration period is excluded
+from calibration and retained as a diagnostic. Final-test periods remain sealed.
+Nine neural models were fitted with three seeds per study, alongside 108 logistic
+horizon models. A weekly-calendar predictor and persistence provide additional
+controls. Development uncertainty estimates resample whole week blocks; two to
+six blocks per study are too few for broad generalization claims.
+
+ROBOD v7 supplies an external development check. Frozen source models receive
+past ROBOD presence but no target-domain fitting or calibration. The final 20%
+of each room's calendar is withheld. This checks forecast transfer only; it is
+not a closed-loop ROBOD building-control experiment.
+
+The initial thermal surrogate failed the development rollout screen. Its outputs,
+feature revisions and regularization sweep are retained. The selected model was
+frozen before a fresh action-seed check. The gate pools errors across all steps
+of three-hour rollouts, and does not imply that the endpoint error is below the
+gate value. Error-by-horizon figures expose this limitation.
+
+The 32-configuration control sweep shares fourteen intervention dates, a seven-day
+common initialization and two recovery days. It uses one relocated example plant
+and one typical weather year. It is development evidence; the configurations are
+not independent buildings or weather realizations.
+
+Teacher's requested corrections
+Addressed in this implementation:
+- Measured public presence enters both physical heat gains and causal controller
+  observations, with source versions, hashes and missing-data rules recorded.
+- Event electricity, full-period electricity, gas, five-minute average peak power,
+  two-hour rebound and illustrative time-of-use electricity cost are reported.
+- Pre-event, event and recovery windows are separated, with the rest of the day
+  retained so the parts sum to the full period.
+- Four exposure limits are evaluated, and simulated PMV/PPD are retained with
+  their assumed inputs. Neither the Kh limits nor the air-temperature band is
+  represented as an ASHRAE 55 requirement.
+- Native operation, occupancy-reactive control, fixed schedules and several
+  predictive controls are compared; all deviations and failures remain recorded.
+
+Still required for the journal version:
+- Additional independent buildings and at least one more actual weather year.
+- Faithful implementations of the closest published controllers and pre-cooling
+  rules, followed by comparable tuning and service-level comparisons.
+- A justified ASHRAE-55 comfort assessment with clothing, activity, air speed,
+  humidity and radiant-temperature assumptions and sensitivity tests.
+- Sensor-error and occupancy-shift experiments in the physical simulation, not
+  forecast scores alone; final sealed evaluation after method selection.
+- The teacher's 40--60 verified references, journal structure and complete byline
+  and declarations; no invented citations or claims to reach a reference count.
+- The Room VI/106 measurement campaign, hardware validation and measured comfort
+  responses. None of those is replaced by a simulation or an FPGA proposal.
+
+Original evidence is preserved. This extension should be integrated into the
+paper only after the comparative results and remaining limitations are reviewed.

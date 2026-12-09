@@ -1,0 +1,20 @@
+\begin{table*}[!t]
+\centering
+\caption{Ablation and sensitivity of FGRC (all at $w=6$, six replays). Each row changes one design element of the base controller ($B=0.25$\,K\,h, $\kappa=(1,\tfrac12,0)$, stress paths in tiers 0--1, $\lambda=1$). Unscreened: share of decisions taken in the last (unscreened) tier.}
+\label{tab:ablation}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+Variant & Saving (\%) & Range (\%) & Event red. (kWh) & Max $X$ (K\,h) & $>0.10$ & $>0.25$ & Unscreened (\%)\\
+\midrule
+FGRC (base, $w=6$) & 4.31 & 4.04--4.72 & 57.1 & 0.078 & 0 & 0 & 11.4\\
+FGRC, $B=0.10$ & 3.56 & 3.01--3.94 & 48.7 & 0.139 & 2 & 0 & 18.6\\
+FGRC, $B=0.50$ & 3.93 & 3.49--4.12 & 55.9 & 0.371 & 6 & 2 & 5.1\\
+FGRC, two tiers $\kappa=(1,0)$ & 4.93 & 4.59--5.24 & 67.2 & 0.225 & 5 & 0 & 11.5\\
+FGRC, no stress paths & 5.39 & 5.10--5.80 & 80.1 & 0.225 & 8 & 0 & 11.4\\
+FGRC, $\lambda=0$ & 4.19 & 3.68--4.59 & 56.5 & 0.266 & 9 & 2 & 11.4\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

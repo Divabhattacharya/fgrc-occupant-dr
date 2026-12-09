@@ -1,0 +1,49 @@
+\begin{table*}[!t]
+\centering
+\caption{Paired comparison of FGRC ($w=6$) with each baseline: difference in daily HVAC electricity saving on event days (positive: FGRC saves more), with 95\,\% bootstrap confidence interval, days on which FGRC saved more, Wilcoxon signed-rank $p$, and replay-level sign test on event-day energy.}
+\label{tab:v4paired}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{@{}lrrcrrrr@{}}
+\toprule
+Comparison & Days & Mean (kWh\,d$^{-1}$) & 95\,\% CI & Wins & $p_{\mathrm W}$ & Replays & $p_{\mathrm{sign}}$\\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Melbourne, L0 (setpoints)}}\\
+\quad vs Native & 54 & +1.76 & [+1.52, +2.00] & 54 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Reactive & 54 & -0.73 & [-1.20, -0.29] & 26 & 0.029 & 0/6 & 0.031\\
+\quad vs Scenario MPC & 54 & -0.75 & [-0.92, -0.59] & 3 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Episode budget & 54 & -0.88 & [-1.02, -0.75] & 0 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Soft recovery & 54 & -0.75 & [-0.94, -0.56] & 3 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Fixed-margin & 54 & +1.37 & [+1.05, +1.69] & 46 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Exact penalty ($\rho=100$) & 54 & +1.07 & [+0.76, +1.40] & 48 & $<$0.001 & 6/6 & 0.031\\
+\midrule
+\multicolumn{8}{@{}l}{\textit{Melbourne, L0+L1 (setpoints + ventilation)}}\\
+\quad vs Native & 54 & +1.24 & [+1.06, +1.41] & 51 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Reactive & 54 & -0.95 & [-1.40, -0.54] & 20 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Scenario MPC & 54 & -1.07 & [-1.29, -0.86] & 3 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Episode budget & 54 & -1.23 & [-1.41, -1.06] & 0 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Soft recovery & 54 & -0.94 & [-1.14, -0.74] & 6 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Fixed-margin & 54 & +1.02 & [+0.69, +1.39] & 39 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Exact penalty ($\rho=100$) & 54 & +1.08 & [+0.74, +1.44] & 40 & $<$0.001 & 6/6 & 0.031\\
+\midrule
+\multicolumn{8}{@{}l}{\textit{New Delhi, L0 (setpoints)}}\\
+\quad vs Native & 54 & +3.64 & [+3.37, +3.89] & 54 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Reactive & 54 & -1.99 & [-2.80, -1.27] & 13 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Scenario MPC & 54 & -2.75 & [-3.21, -2.32] & 1 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Episode budget & 54 & -2.41 & [-2.91, -1.94] & 5 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Soft recovery & 54 & -2.61 & [-3.00, -2.23] & 1 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Fixed-margin & 54 & +5.09 & [+4.80, +5.37] & 54 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Exact penalty ($\rho=100$) & 54 & +5.22 & [+4.94, +5.50] & 54 & $<$0.001 & 6/6 & 0.031\\
+\midrule
+\multicolumn{8}{@{}l}{\textit{New Delhi, L0+L1 (setpoints + ventilation)}}\\
+\quad vs Native & 54 & +3.11 & [+2.88, +3.34] & 54 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Reactive & 54 & -1.27 & [-1.91, -0.69] & 17 & $<$0.001 & 1/6 & 0.219\\
+\quad vs Scenario MPC & 54 & -1.92 & [-2.24, -1.63] & 1 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Episode budget & 54 & -1.07 & [-1.49, -0.68] & 14 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Soft recovery & 54 & -1.99 & [-2.28, -1.71] & 0 & $<$0.001 & 0/6 & 0.031\\
+\quad vs Fixed-margin & 54 & +4.44 & [+4.17, +4.71] & 54 & $<$0.001 & 6/6 & 0.031\\
+\quad vs Exact penalty ($\rho=100$) & 54 & +4.57 & [+4.30, +4.84] & 54 & $<$0.001 & 6/6 & 0.031\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

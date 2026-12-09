@@ -1,0 +1,20 @@
+\begin{table*}[!t]
+\centering
+\caption{Properties of the linearized predictor $(F,G,C)$ for the mean model and each ensemble member at the afternoon operating point. $\rho(F)$: spectral radius; $\tau$: dominant time constant $-T_s/\ln\rho$; DC gain: steady-state $\partial T_i/\partial u_i$ (diagonal) and largest cross-zone gain; ranks of the controllability and observability matrices ($n=15$); $\partial P/\partial u$: instantaneous HVAC power change for a uniform \SI{1}{\kelvin} setpoint increase.}
+\label{tab:linear}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Model & $\rho(F)$ & $\tau$ (h) & Complex poles & DC gain (diag.) & Max cross gain & rank $\mathcal C$ & rank $\mathcal O$ & $\partial P/\partial u$ (kW/K)\\
+\midrule
+Mean model & 0.9912 & 9.46 & 6 & 0.458--0.938 & 0.125 & 15 & 15 & -0.495\\
+M1 & 0.9909 & 9.08 & 6 & 0.465--0.928 & 0.196 & 15 & 15 & -0.529\\
+M2 & 0.9913 & 9.54 & 6 & 0.410--0.936 & 0.087 & 15 & 15 & -0.505\\
+M3 & 0.9915 & 9.73 & 6 & 0.369--0.944 & 0.259 & 15 & 15 & -0.473\\
+M4 & 0.9907 & 8.94 & 6 & 0.476--0.934 & 0.192 & 15 & 15 & -0.549\\
+M5 & 0.9918 & 10.09 & 6 & 0.347--0.943 & 0.140 & 15 & 15 & -0.419\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

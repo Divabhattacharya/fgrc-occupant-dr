@@ -1,0 +1,22 @@
+\begin{table}[!t]
+\centering
+\caption{Demand-side indicators averaged over event days and replays: mean of the daily maximum 5-min HVAC power within the event window, mean rebound (post-event peak minus native post-event peak), pooled tariff-weighted cost saving (cost units), and occupied-hour mean PPD computed with assumed clothing, activity and air speed (indicative only).}
+\label{tab:peaks}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Controller & Event peak (kW) & Rebound $\Delta$ (kW) & Cost saving & Occupied PPD (\%)\\
+\midrule
+Native & 3.68 & 0.00 & 0.00 & 8.69\\
+Reactive & 3.64 & 0.02 & 33.24 & 8.64\\
+Scenario MPC ($w=6$) & 3.32 & 0.07 & 33.97 & 8.08\\
+Episode budget ($w=6$) & 3.52 & 0.07 & 34.46 & 7.95\\
+Soft recovery ($w=6$) & 3.28 & 0.10 & 34.17 & 8.07\\
+Fixed-margin ($w=6$) & 3.99 & 0.41 & 4.32 & 8.41\\
+\textbf{FGRC} ($w=6$) & 3.47 & 0.14 & 22.80 & 8.15\\
+\textbf{FGRC} ($w=2$) & 3.49 & 0.13 & 23.68 & 8.07\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}

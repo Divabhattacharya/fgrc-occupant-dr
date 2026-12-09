@@ -1,0 +1,25 @@
+\begin{table*}[!t]
+\centering
+\caption{Decision diagnostics pooled over six replays. Tier shares are given for FGRC variants (for the two-tier ladder, tier~1 is the nominal screen and tier~2 the unscreened set). $|\bar{\mathcal A}|$: mean number of admissible candidates at the selected tier. Runtime: wall-clock time per decision (mean of replay means; worst replay 95th percentile) on an Apple M4 laptop with eight replays running in parallel.}
+\label{tab:decisions}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccccc}
+\toprule
+Controller & Decisions & Fallback (\%) & Tier 0 & Tier 1 & Tier 2 & Tier 3 & $|\bar{\mathcal A}|$ & Mean (s) & p95 (s)\\
+\midrule
+Scenario MPC ($w=6$) & 3,024 & 0.0 & -- & -- & -- & -- & -- & 0.218 & 0.418\\
+Episode budget ($w=6$) & 3,024 & 11.5 & -- & -- & -- & -- & -- & 0.210 & 0.376\\
+Soft recovery ($w=6$) & 3,024 & 0.0 & -- & -- & -- & -- & -- & 0.262 & 0.520\\
+Fixed-margin ($w=6$) & 3,024 & 78.7 & -- & -- & -- & -- & -- & 0.287 & 0.499\\
+\textbf{FGRC} ($w=2$) & 3,024 & 11.4 & 20.7 & 48.6 & 19.3 & 11.4 & 86.8 & 0.320 & 0.566\\
+\textbf{FGRC} ($w=6$) & 3,024 & 11.4 & 20.7 & 48.6 & 19.3 & 11.4 & 87.1 & 0.292 & 0.591\\
+FGRC, $B=0.10$ & 3,024 & 18.6 & 0.0 & 63.8 & 17.6 & 18.6 & 91.8 & 0.307 & 0.494\\
+FGRC, $B=0.50$ & 3,024 & 5.1 & 61.2 & 15.7 & 18.0 & 5.1 & 81.4 & 0.305 & 0.478\\
+FGRC, two tiers $\kappa=(1,0)$ & 3,024 & 11.5 & 20.3 & 68.2 & 11.5 & 0.0 & 97.4 & 0.277 & 0.433\\
+FGRC, no stress paths & 3,024 & 11.4 & 56.0 & 27.6 & 4.9 & 11.4 & 98.5 & 0.306 & 0.472\\
+FGRC, $\lambda=0$ & 3,024 & 11.4 & 20.7 & 48.6 & 19.2 & 11.4 & 86.7 & 0.295 & 0.468\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

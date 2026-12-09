@@ -1,0 +1,24 @@
+\begin{table*}[!t]
+\centering
+\caption{Pooled results over six replays (54 event days, 489 occupied episodes, native electricity 2,198.3\,kWh). Range: lowest--highest replay. Breaches count occupied episodes above the threshold. Fallback: share of predictive decisions taken by the fallback rule (tier~3 for FGRC).}
+\label{tab:pooled}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccccc}
+\toprule
+Controller & Saving (\%) & Range (\%) & Saving (kWh) & Event red. (kWh) & Max $X$ (K\,h) & $>0.10$ & $>0.25$ & $>0.50$ & Fallback (\%)\\
+\midrule
+Reactive & 6.10 & 5.49--6.75 & 134.0 & 87.6 & 0.407 & 45 & 11 & 0 & --\\
+Scenario MPC ($w=2$) & 6.51 & 6.07--6.98 & 143.1 & 85.4 & 0.467 & 12 & 3 & 0 & 0.0\\
+Scenario MPC ($w=6$) & 6.16 & 5.67--6.71 & 135.4 & 91.1 & 0.860 & 28 & 7 & 1 & 0.0\\
+Episode budget ($w=2$) & 7.04 & 6.80--7.26 & 154.9 & 84.2 & 0.337 & 74 & 5 & 0 & 11.9\\
+Episode budget ($w=6$) & 6.49 & 6.16--6.72 & 142.6 & 87.1 & 0.460 & 67 & 2 & 0 & 11.5\\
+Soft recovery ($w=2$) & 6.42 & 5.75--7.09 & 141.2 & 84.2 & 0.325 & 7 & 1 & 0 & 0.0\\
+Soft recovery ($w=6$) & 6.15 & 5.61--6.77 & 135.2 & 92.6 & 0.288 & 17 & 2 & 0 & 0.0\\
+Fixed-margin ($w=6$) & 0.95 & 0.12--1.48 & 20.9 & 7.9 & 0.463 & 51 & 22 & 0 & 78.7\\
+\textbf{FGRC} ($w=2$) & 4.78 & 4.43--5.13 & 105.1 & 52.8 & 0.078 & 0 & 0 & 0 & 11.4\\
+\textbf{FGRC} ($w=6$) & 4.31 & 4.04--4.72 & 94.9 & 57.1 & 0.078 & 0 & 0 & 0 & 11.4\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

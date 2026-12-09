@@ -1,0 +1,60 @@
+Reproducing the development evidence
+
+Existing project root on this Mac:
+<repo>
+
+1. Verify protocol behavior (no GPU or simulation engine required)
+From the project root, with numpy and pandas installed:
+  python -m unittest discover -s tests -v
+
+2. Recompute the completed controller comparison (no GPU or engine required)
+Raw groups must be present under results/benchmark_v1 and
+results/forecast_ablations_v1. The supplied controller_evidence_v1.tgz contains
+these groups, plus the execution-source snapshot and validation records.
+Preserve that snapshot rather than overwriting revised local analysis scripts.
+  python src/analyze_benchmark.py --benchmark results/benchmark_v1 \
+      --ablations results/forecast_ablations_v1 --out results/recomputed_comparison
+This reads raw EnergyPlus interval output, checks physical occupancy and command
+readback, recomputes summary energy/cost/exposure and writes plots and CSV tables.
+
+3. Demonstrate one simulation day
+Install EnergyPlus 26.2.0 and set ENERGYPLUS_ROOT to its installation directory.
+The Python API ships with the engine. The prepared building, weather and recorded
+presence inputs must be present in data/ as listed in docs/DATA_SOURCES.txt.
+  python src/simulate.py --policy native --out results/live_native_demo \
+      --start 2020-01-20 --control-start 2020-01-27 \
+      --control-end 2020-01-28 --end 2020-01-28
+This includes seven initialization days and one scored day. An existing output
+directory is refused. Use a fresh directory name for each demonstration.
+Inspect run.json and eplusout.err, then run:
+  python src/verify_run.py --run results/live_native_demo
+A predictive demo additionally requires the saved forecast arrays and model.
+
+4. Forecast training
+The frozen development_v2 input and forecast_v1 checkpoints are preserved.
+  python src/train_forecast.py --data data/development_v2 \
+      --out results/new_forecast_group --device cuda --seeds 101 202 303
+The historical v2 arrays use microsecond timestamps. The saved *_ns.npz forecast
+copies correct that unit without changing features, labels or probabilities.
+New preparation uses explicit nanoseconds. Do not overwrite the historical v2
+data to make hashes appear unchanged. Record a new data version for a rebuild.
+
+5. Full control sweep
+  python src/run_benchmark.py --out results/new_benchmark_group
+The driver first checks the frozen thermal predictor on a separate action seed.
+It then runs all 32 cases, recording failed cases rather than hiding them. Run
+forecast ablations only after the new group's native reference is complete.
+
+Distribution contents
+The lightweight code archive contains original source, tests, documentation,
+trained neural checkpoints, the thermal model and audit/manifest records. It is
+not a self-contained dataset or EnergyPlus installation. Raw datasets, occupancy
+prediction arrays, EPW weather and complete simulation traces remain separate.
+Their sources, terms and hashes are recorded. The full private working directory
+contains the inputs used in this run; obtaining external data on a new machine
+is a separate setup step.
+
+The recorded GPU host environment is in results/environment.json. The host's
+container launcher is retained as an execution record, not a portable installer.
+The local report generator additionally requires reportlab and Pillow. Analysis
+requires numpy, pandas and matplotlib, with scipy/scikit-learn for model work.

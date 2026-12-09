@@ -1,0 +1,772 @@
+\documentclass[5p,twocolumn,nopreprintline]{elsarticle}
+\usepackage{amsmath,amsthm,amssymb}\usepackage{newtxtext,newtxmath}
+\usepackage{adjustbox}\usepackage{bm,booktabs,graphicx,multirow,siunitx,algorithm,algpseudocode,xcolor,caption,subcaption,array,lineno}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{xurl,placeins,float}
+\sisetup{group-separator={,}}
+\setlength{\emergencystretch}{2em}
+\captionsetup{font=footnotesize,labelfont=bf}
+\newtheorem{proposition}{Proposition}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+\input{numbers}
+\input{numbers_extra}
+\input{numbers_v4}
+
+% ---- First-page layout: title, graphical abstract, article info | abstract ----
+\usepackage{soul,ragged2e}
+\newcommand{\FGRCabstract}{Buildings can relieve the electricity grid by easing their cooling during peak hours, but only if the people inside remain comfortable. Predictive controllers usually guarantee this by testing each candidate command against a comfort limit widened by a safety margin for prediction error. This paper shows that the approach breaks down when comfort is measured as discomfort accumulated over a person's stay. Because the margin is applied at every step of the prediction, it compounds, and in many ordinary situations no command passes the test. A backup rule then runs the building instead of the optimizer. In our simulations this happened at \vval{MEL_AS-recovery_budget_w6-fallbackpct}--\vval{DEL_SP-recovery_budget_w6-fallbackpct}\,\% of all decisions. Replacing the hard test with a penalty, the textbook remedy, avoids the empty choice set but leaves the controller just as cautious. We propose feasibility-graded recovery control (FGRC), which applies a short sequence of progressively looser comfort tests and chooses the best command within the strictest test that any command can pass. This sequence of tests can never leave the controller without an admissible command, so the optimizer always stays in charge. We pair FGRC with an occupancy-based ventilation sequence that reduces outdoor air in empty rooms, and evaluate both in a simulated five-zone office driven by measured classroom occupancy in a temperate climate (Melbourne) and a hot one (New Delhi): 264 closed-loop simulations covering nine controllers. In New Delhi the ventilation sequence alone lowered HVAC electricity by \vval{DEL_AS-native-total_pct}\,\%, and FGRC raised the reduction to \vval{DEL_AS-graded_w6-total_pct}\,\% (\vval{DEL_AS-graded_w6-event_pct}\,\% during peak events). Seen from the grid, this corresponds to an event-window demand reduction of \vval{DEL_AS-graded_w6-flex_wm2}\,W\,m$^{-2}$ of floor area, delivered on every event day without a post-event rebound, whereas the margin-based alternatives delivered any reduction on only \vval{DEL_SP-recovery_budget_w6-flex_share_pos}--\vval{MEL_SP-penalty_w6-flex_share_pos}\,\% of event days when acting on setpoints alone. The savings-first predictive controllers reached 30--31\,\% but caused two to four times as many serious discomfort episodes. In Melbourne FGRC saved \vval{MEL_SP-graded_w6-total_pct}--\vval{MEL_AS-graded_w6-total_pct}\,\% with at most one serious discomfort episode, and in every setting it outperformed both margin-based alternatives on energy ($p<0.001$). The main limitation came during an extreme heatwave. A model calibrated in milder weather underestimated how fast a room would heat up, which shows that comfort protection is only as reliable as the model's coverage of the conditions it meets.}
+\newcommand{\FGRChighlights}{%
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}\setlength{\leftmargin}{1em}
+  \item Fixed comfort margins often leave predictive controllers with no admissible command.
+  \item Graded comfort tests keep the optimizer in control at every decision.
+  \item Ventilation reset plus graded control cut HVAC electricity by 29\,\% in New Delhi.
+  \item In New Delhi, savings-first MPCs saved more but caused 2--4 times more breaches.
+  \item Comfort protection fails when the model meets heat beyond its calibration.
+\end{itemize}}
+\newcommand{\FGRCkeywords}{Demand response\\
+Energy flexibility\\
+Model predictive control\\
+Occupant-centric control\\
+Demand-controlled ventilation\\
+Thermal comfort\\
+Hot climates}
+\makeatletter
+\long\def\MaketitleBox{%
+  \resetTitleCounters\def\baselinestretch{1}%
+  \begin{flushleft}
+  {\footnotesize\itshape Research article \hfill Building energy flexibility and demand response}\par\vskip3pt
+  \hrule height 1.6pt\vskip16pt
+  {\LARGE\@title\par}\vskip10pt
+  {\large\elsauthors\par}\vskip6pt
+  {\footnotesize\itshape\elsaddress\par}\vskip10pt
+  \hrule\vskip9pt
+  {\normalsize\so{GRAPHICAL ABSTRACT}\par}\vskip7pt
+  \hrule\vskip8pt
+  \includegraphics[width=\textwidth]{graphical_abstract.pdf}\par\vskip6pt
+  \hrule\vskip14pt
+  \begin{minipage}[t]{0.29\textwidth}
+    {\normalsize\so{ARTICLE INFO}\par}\vskip5pt\hrule\vskip6pt
+    {\footnotesize\textit{Highlights:}\par\vskip-2pt\FGRChighlights\par\vskip4pt
+     \textit{Keywords:}\par\FGRCkeywords\par}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.67\textwidth}
+    {\normalsize\so{ABSTRACT}\par}\vskip5pt\hrule\vskip6pt
+    {\small\setlength{\parindent}{0pt}\justifying\noindent\FGRCabstract\par}
+  \end{minipage}\par\vskip10pt
+  \hrule\vskip12pt
+  \end{flushleft}}
+\makeatother
+\journal{Applied Energy}
+\renewcommand{\topfraction}{0.92}\renewcommand{\textfraction}{0.06}\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}\setcounter{totalnumber}{6}\setcounter{dbltopnumber}{3}
+\renewcommand{\dbltopfraction}{0.95}\renewcommand{\dblfloatpagefraction}{0.8}
+\setlength{\dbltextfloatsep}{10pt plus 2pt minus 2pt}\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\graphicspath{{figures/color/}}
+
+\begin{document}
+\begin{frontmatter}
+
+\title{Feasibility-graded model predictive control for comfort-protected cooling demand response in temperate and hot climates}
+
+\author[nsut]{V.\,S.\,K.\,V. Harish\corref{cor}}
+\author[nsut]{Diva Bhattacharya}
+\author[nsut]{Suman Sharma}
+\author[nsut]{Pulkit}
+\cortext[cor]{Corresponding author.}
+\affiliation[nsut]{organization={Department of Electrical Engineering, Netaji Subhas University of Technology},
+            addressline={Dwarka}, city={New Delhi}, postcode={110078}, country={India}}
+
+\end{frontmatter}
+
+\section*{Nomenclature}
+\begin{table*}[!t]
+\centering\small
+\begin{tabular}{@{}p{1.9cm}p{5.5cm}p{1.9cm}p{5.5cm}@{}}
+\toprule
+\multicolumn{4}{@{}l}{\textit{Symbols}}\\
+$a,\ \mathcal A$ & candidate action, candidate set ($|\mathcal A|=126$) & $J_E,J_X$ & expected cost, expected added exposure\\
+$\mathcal A_j$ & admissible set of tier $j$ & $\kappa_j$ & error-envelope scale of tier $j$\\
+$B$ & occupied-episode exposure budget (\si{\kelvin\hour}) & $\kappa_r(\cdot)$ & recovery feedback law\\
+$C,F,G,E$ & output, state, input, disturbance matrices & $\lambda$ & weight of exposure in the objective\\
+$d(T)$ & departure from the 22--\SI{25}{\celsius} band (\si{\kelvin}) & $\ell,v$ & lower/upper error endpoints (\si{\kelvin})\\
+$\hat e_k$ & predicted HVAC electricity (\si{\kilo\watt\hour}) & $o_{i,k}$ & binary presence of zone $i$\\
+$H$ & horizon (36 steps of \SI{5}{\minute}) & $\rho_j(a)$ & screening risk of $a$ in tier $j$ (\si{\kelvin\hour})\\
+$S$ & probabilistic scenarios (32) & $\tau$ & dominant thermal time constant (h)\\
+$T_s$ & sampling time (\SI{300}{\second} plant, \SI{900}{\second} decisions) & $w$ & event-service weight (2 or 6)\\
+$u^0$ & native cooling setpoint (\si{\celsius}) & $X_{i,v}$ & exposure of episode $v$ in zone $i$ (\si{\kelvin\hour})\\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Abbreviations}}\\
+DR & demand response & MPC & model predictive control\\
+FGRC & feasibility-graded recovery control & PPD & predicted percentage dissatisfied\\
+HVAC & heating, ventilation and air conditioning & VAV & variable air volume\\
+L0 & setpoint-supervision layer & L1 & occupancy-based ventilation layer\\
+OA & outdoor air & $\rho_p$ & exact-penalty weight\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Introduction}
+Cooling is the fastest-growing use of energy in buildings, and in hot, rapidly developing regions it already sets the summer peak on the electricity grid~\cite{iea,ecbc}. Buildings can help to manage this peak because their air, structure and furnishings store heat: if cooling is eased for a few hours, the room warms only slowly, and the stored heat can be removed later. This thermal flexibility has made commercial HVAC systems one of the largest resources for demand response (DR)~\cite{drgona,zanetti,motegi,yin,siano}. Its value, however, rests on two conditions that are easy to state and hard to meet together. The electricity saved during an event must not simply reappear as a rebound afterwards, and the people in the building must stay comfortable throughout~\cite{P54,P26}.
+
+From the perspective of the electricity system, the interest lies less in the energy a single building saves than in the flexibility that many buildings can offer together. As the share of variable renewable generation grows, system operators need resources that can reduce demand at short notice, during the hours of highest net load, and do so reliably~\cite{lund,annex67}. Thermostatically controlled loads can provide such services when aggregated~\cite{callaway,hao,mathieu}, and the energy flexibility of buildings is increasingly characterized in terms that system operators can use: how much power can be shed, for how long, how reliably, and with what rebound afterwards~\cite{junker,reynders}. A building controller is useful to the grid only if its demand reduction is \emph{predictable} and \emph{firm}. A controller that occasionally abandons the reduction to protect comfort, or that shifts consumption into a sharp rebound peak, offers little value to an aggregator, however good its average saving. Comfort protection and grid value are therefore closely linked. Occupants who are made uncomfortable override thermostats or leave DR programmes, while controllers that protect comfort too cautiously deliver an unreliable reduction.
+
+Knowing where people are helps with both. Occupancy data separate the rooms whose temperature matters from those that can be left to drift, and occupancy forecasts allow a controller to prepare a room before people arrive~\cite{P09,P65,P66}. Reported HVAC savings from occupant-centric control range from a few percent to more than 30\,\%, and much of that spread reflects differences in the baseline, the equipment that can be controlled and the climate~\cite{P00,P23,P17,P56,zhang}. Model predictive control (MPC) is the natural way to combine such forecasts with DR objectives, because it looks ahead at the consequences of each command and re-plans as new measurements arrive~\cite{drgona,oldewurtel2012,afram,killian}. Occupancy also determines how much outdoor air a building needs. Demand-controlled ventilation and the standby sequences of ASHRAE Guideline~36 reduce outdoor air in empty rooms~\cite{g36,ashrae621,emmerich,nassif}, which is worth most where outdoor air is hot and humid. Yet most DR studies act on thermostat setpoints alone and report a single saving figure whose meaning depends on what it is compared with.
+
+Comfort protection is the weak point of predictive DR. Every MPC relies on an approximate model whose error grows the further ahead it predicts. The usual safeguard is to test candidate commands against a comfort limit widened by a margin that reflects this error, as in tube-based, envelope and chance-constrained formulations~\cite{drgona,mayne2005,mesbah}. The margin is normally seen as a tuning knob whose only cost is a slightly smaller saving. We argue that this view overlooks an abrupt failure. When comfort is measured as discomfort accumulated over a person's stay, which cannot be undone by cooling later, a margin added at every step of a multi-hour prediction compounds. Beyond a certain point no command passes the test, the controller hands over to a backup rule, and the optimizer effectively leaves the loop. We call this \emph{fallback collapse}. In our experiments it cut savings by a factor of six relative to an unscreened controller and produced more serious comfort violations than any alternative, the opposite of what the margin was meant to achieve.
+
+Three further questions remain open. The first concerns recovery. Most predictive DR studies assume that the building simply returns to its schedule after an intervention, whereas in practice the thermostat reacts to a warm room by cooling harder. That reaction determines both the rebound peak and any remaining discomfort~\cite{P54}, but whether a controller benefits from anticipating it has not been tested under matched conditions. The second concerns transparency. Supervisory building controllers are usually described with flowcharts, which hide the sampling rates and feedback paths that govern their behaviour. Control engineers instead describe controllers with block diagrams and analyse the model through its poles, step response and frequency response, a practice that makes a design reproducible and links it to the dynamics of the building. The third concerns generality and reporting. Most evaluations use a single climate and a single set of actuators, and savings are quoted over different periods (a whole day, occupied hours or only the event itself). Figures from different studies are therefore rarely comparable, and it is unknown whether a comfort-protecting controller retains its properties in a hot climate or how its saving combines with that of an improved ventilation sequence.
+
+This paper addresses these questions through a new controller, a control-theoretic analysis and a broad evaluation. Its contributions are as follows.
+\begin{enumerate}
+\item \textbf{Diagnosis of fallback collapse.} We show that fixed safety margins on accumulated discomfort leave predictive DR controllers without an admissible command at a large share of decisions, that tightening the margin worsens rather than improves realized comfort, and we prove that the admissible set shrinks monotonically with the margin (Proposition~\ref{prop:shrink}).
+\item \textbf{Feasibility-graded recovery control (FGRC).} We propose a supervisory MPC that applies a short, nested sequence of comfort tests and optimizes a single objective within the strictest test that any command can pass. The admissible set is never empty while the model produces a valid prediction (Proposition~\ref{prop:nest}), so the optimizer always remains in control. The complete closed loop is given in block-diagram form.
+\item \textbf{Control-theoretic analysis.} We cast the learned thermal model as a 15-state linear system and use its poles, controllability, step and frequency responses to explain why safety margins compound over the prediction horizon.
+\item \textbf{Evidence across occupancy, climate and actuators.} We compare FGRC with eight alternatives, including exact-penalty and prioritized-relaxation formulations from the MPC literature, on six independent replays of measured occupancy in a temperate and a hot climate, with and without an occupancy-based ventilation layer (264 closed-loop simulations), and test each design element through ablation.
+\item \textbf{Flexibility for the electricity system.} We express the results in grid terms (mean and firm demand reduction during events, the reliability of delivery from day to day, the change in peak demand and the post-event rebound) and show that graded comfort protection delivers a reduction on every event day, whereas margin-based protection acting on setpoints alone frequently delivers none.
+\item \textbf{Guidance for reporting.} We report every result over four nested accounting periods and separate the saving due to ventilation from that due to predictive control, so that the figures can be compared with other studies. We also document the conditions under which model-based comfort protection fails.
+\end{enumerate}
+
+Section~\ref{sec:related} reviews related work. Section~\ref{sec:system} describes the building, the data and the predictive model with its linear analysis. Section~\ref{sec:controller} develops the controller. Section~\ref{sec:design} sets out the experimental design, Section~\ref{sec:results} reports the results in the temperate climate, and Section~\ref{sec:v4} extends them to the hot climate and the ventilation layer. Sections~\ref{sec:discussion} and~\ref{sec:conclusions} discuss the findings and conclude.
+
+\section{Related work}\label{sec:related}
+\subsection{Occupant-centric HVAC operation}
+Occupant-centric control uses information about presence, numbers, behaviour and preferences to operate building systems~\cite{P09,P65,P66,P62}. Field studies consistently show that its benefit depends on the baseline and on the equipment that can be controlled. A side-by-side experiment that combined occupancy sensing with HVAC control reported weekly savings of 17--24\,\% while maintaining occupant-reported comfort and air quality~\cite{P00}. The OCCUPIED field study found different outcomes for open-plan and cubicle areas over a longer period~\cite{P23}, and a longitudinal office study demonstrated sensor-driven control in routine operation~\cite{P37}. When occupancy-based ventilation was separated from other changes to the operating sequence, much of the apparent benefit was traced to the baseline sequence itself~\cite{P17}, and national prototype simulations have quantified the potential across climates and building vintages~\cite{P56}. In a physical test zone, a sophisticated predictive controller added little to simple occupancy feedback~\cite{goyal2015}. A new controller should therefore be judged against strong occupancy-aware and predictive alternatives, not only against a fixed schedule, and that is the approach taken here.
+
+\subsection{Predictive and learning-based demand response}
+MPC is the established framework for combining forecasts, comfort and price signals in buildings~\cite{drgona,afram,killian}. The evidence ranges from weather-forecast-based climate control~\cite{oldewurtel2012} and the optimization of cooling plants~\cite{ma2012} to the long-term operation of an occupied office~\cite{sturzenegger}. Occupancy information matters most when the building can respond to vacancy~\cite{oldewurtel2013,goyal2013}, and occupancy models have been built directly into predictive controllers~\cite{dobbs,aftab,mirakhorli}. Stochastic occupancy-integrated MPC achieved 32\,\% energy savings against fixed schedules, but similar energy use to an occupancy-based comparator~\cite{zhang}, and a field demonstration in a commercial building coordinated HVAC flexibility through MPC~\cite{zanetti}. Reinforcement learning offers an alternative that has been applied to multi-variable and multi-zone occupant-centric control~\cite{P02,P27} and reviewed more broadly for buildings~\cite{wanghong}. Personalized comfort models have been integrated into DR, revealing that lower event cost can coexist with higher total energy~\cite{P26}, and physical DR experiments explicitly account for pre-conditioning and recovery~\cite{P54}. Recovery is thus recognized as part of DR performance. What has not been studied is how anticipating it inside the controller's prediction changes the commands chosen and the resulting discomfort.
+
+\subsection{Comfort constraints under uncertainty}
+Accumulated discomfort, combined with probabilistic occupancy, has been used as an objective in energy--comfort optimization~\cite{history}, and the BOPTEST benchmark reports discomfort as a time-integrated quantity in \si{\kelvin\hour}~\cite{boptest}. Uncertainty in occupant behaviour and comfort assumptions can change the conclusions of simulation studies~\cite{P33}, and reviews of real-world implementations identify robustness to model and sensor error as a main barrier to adoption~\cite{P29}. Robust and stochastic MPC handle prediction error by tightening constraints~\cite{drgona,mayne2005,calafiore,mesbah}; when the tightened problem has no solution, practical implementations either fall back to a backup law or soften the constraint. How tightening interacts with feasibility when the constraint is an accumulated quantity, applied over a horizon of several hours, has not been examined. Table~\ref{tab:lit} positions the present work.
+
+\subsection{Handling infeasibility in constrained MPC}
+Loss of feasibility is a long-standing issue in constrained MPC~\cite{scokaert,mayne2000}, and three families of remedies exist. Soft constraints introduce slack variables penalized in the objective; with a sufficiently large weight the penalty is \emph{exact}, meaning that the softened problem recovers the original solution whenever one exists~\cite{kerrigan}, and stability guarantees can be preserved~\cite{zeilinger}. Prioritized relaxation ranks the constraints and relaxes the least important ones first~\cite{vada}. Backup laws simply replace the optimizer when no solution exists. FGRC differs from all three in what it relaxes. It keeps the comfort constraint and relaxes only the \emph{safety margin} added to it, through a finite, nested family of tests that preserves a clear order of conservatism (Proposition~\ref{prop:nest}). We implement both an exact-penalty and a prioritized-relaxation controller and show that, with an accumulated comfort measure, both behave much like a backup rule in precisely the situations that matter.
+
+\subsection{Occupancy-based ventilation}
+Ventilation standards set outdoor-air rates per person and per unit floor area~\cite{ashrae621}. Demand-controlled ventilation reduces the per-person component when fewer people are present~\cite{emmerich,nassif}, and ASHRAE Guideline~36 also removes the floor-area component when a zone is unoccupied~\cite{g36}. Because outdoor air accounts for a large share of the cooling load in hot climates, the value of such sequences depends strongly on climate~\cite{P17,P56}. We implement this sequence as a separate layer beneath the predictive controller and report its saving separately.
+
+\begin{table*}[!t]
+\centering
+\caption{Representative studies and the position of this work.}
+\label{tab:lit}
+\footnotesize
+\begin{tabular}{p{2.8cm}p{4.0cm}p{4.0cm}p{4.2cm}}
+\toprule
+Study & Control and evidence & Main finding & Relation to this work\\
+\midrule
+Kong et al.~\cite{P00} & Side-by-side HVAC experiment with occupant responses & 17--24\,\% weekly savings with occupancy sensing & Field benchmark for occupancy-based savings\\
+Zhang et al.~\cite{zhang} & Stochastic occupancy MPC; temperature, ventilation, air quality & 32\,\% vs fixed schedule; similar energy vs occupancy-based control & Baseline choice determines the reported saving\\
+Zanetti et al.~\cite{zanetti} & Commercial-building MPC field demonstration & Coordinated HVAC demand flexibility & Wider actuator authority than setpoint supervision\\
+Meimand and Jazizadeh~\cite{P26} & Personalized comfort models in DR & Event cost and total energy can diverge & Motivates full-period accounting\\
+Kini et al.~\cite{P54} & Physical DR with pre-conditioning and recovery & Recovery can carry an energy penalty & Recovery modelled inside the prediction here\\
+Majumdar et al.~\cite{history} & Discomfort history with probabilistic occupancy & Accumulated discomfort as an objective & Basis of the episode-exposure metric\\
+Blum et al.~\cite{boptest} & Benchmarking framework for building control & Time-integrated discomfort in K\,h & Metric convention adopted here\\
+Kerrigan and Maciejowski~\cite{kerrigan}; Vada et al.~\cite{vada} & Exact-penalty soft constraints; prioritized infeasibility handling & Feasibility without abandoning the constraint & Implemented as baselines; FGRC relaxes the margin, not the constraint\\
+\textbf{This work} & Finite-action supervisory MPC with ventilation layer; measured presence; two climates; 264 simulations & Fallback collapse; FGRC with far fewer breaches; up to 29\,\% saving with L1 & Graded feasibility, recovery-aware rollout, layered reporting, linear analysis\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{System description and modelling}\label{sec:system}
+\subsection{Building and demand-response setting}
+The test building is the five-zone office model with an air-cooled chiller that is distributed with EnergyPlus 26.2~\cite{energyplus} (Fig.~\ref{fig:plan}, Table~\ref{tab:building}). Four perimeter zones and a core zone, beneath a shared return plenum, are served by a variable-air-volume (VAV) system with chilled-water coils, a gas boiler and pumps. The simulation uses typical-year weather for Melbourne and a five-minute time step. Under the building's own (``native'') schedule, the cooling setpoint is \SI{23.9}{\celsius} on weekdays from 06:00 to 20:00 and \SI{29.4}{\celsius} at all other times. A DR event is called every weekday from 14:00 to 18:00. Every 15 minutes the supervisory controller may change the cooling setpoint of each zone within 23.3--\SI{29.4}{\celsius}, while equipment staging, airflow and safety functions remain with the building's existing controls. This is the level of access an aggregator typically has through an existing building automation system, and it places the supervisor as an outer loop around the local controllers.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fc00_plan.pdf}
+\caption{Schematic plan of the five-zone plant (not to exact scale; areas from the EnergyPlus geometry report). Light-blue bars mark glazed façades; $\bar N$ is the design population assigned to each zone.}
+\label{fig:plan}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Plant and simulation configuration.}
+\label{tab:building}
+\small
+\begin{tabular}{p{4.4cm}p{10.6cm}}
+\toprule
+Item & Setting\\
+\midrule
+Simulation engine & EnergyPlus 26.2 through the Python API (actuator and sensor callbacks at every zone time step)\\
+Geometry & 5 conditioned zones, 463.6\,m$^2$ floor; zone volumes 239.3/103.3/239.3/103.3/447.7\,m$^3$; ceiling 2.44\,m; return plenum 283.2\,m$^3$\\
+Glazing & 21.8/9.1/20.9/9.1/0\,m$^2$ (zones 1--5)\\
+HVAC & VAV air loop with chilled-water cooling coil (air-cooled chiller), hot-water reheat (gas boiler), pumps\\
+Weather & Melbourne IWEC typical year; New Delhi (Safdarjung) TMYx 2007--2021~\cite{tmyx} (typical years, not observed 2020 weather)\\
+Time step & 5\,min plant; 15\,min supervisory decisions\\
+Native schedule & 23.9\,\si{\celsius} cooling setpoint weekdays 06:00--20:00; 29.4\,\si{\celsius} otherwise\\
+DR event & every weekday 14:00--18:00; tariff 0.30 (event) and 0.15 cost units\,kWh$^{-1}$ otherwise\\
+Supervisor authority & L0: one cooling setpoint per zone, 23.3--29.4\,\si{\celsius}; L1 (optional): air-loop outdoor-air flow; all other loops native\\
+Internal gains & people gains $\bar N_i\,o_{i,k}$ with $\bar{\mathbf N}=(11,5,11,5,20)$; lighting and equipment from the native schedules\\
+Metered electricity & cooling, heating (electric part), fans and pumps (HVAC electricity)\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Measured occupancy and replays}
+Occupancy is taken from Study~07 of the ASHRAE Global Occupant Behavior Database~\cite{globalob,urp}, which records binary presence in sixteen classrooms at five-minute resolution. Five classrooms are assigned to the five zones, so that the people heat gain of each zone is $\bar N_i o_{i,k}$. Three groups of five classrooms with no overlap (A: 1--5, B: 6--10, C: 11--15) provide three independent occupancy patterns for the same building (Fig.~\ref{fig:inputs}a). Their average weekday profiles follow the same timetable but differ in when, and for how long, rooms empty around midday. Each group is simulated in two seasonal windows with different weather (Fig.~\ref{fig:inputs}b), giving the six replays listed in Table~\ref{tab:replays}.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc01_inputs.pdf}
+\caption{Exogenous inputs. (a) Mean weekday presence probability of the three disjoint occupancy groups (shaded: DR event window). (b) Outdoor dry-bulb temperature over the control periods of the two season windows.}
+\label{fig:inputs}
+\end{figure*}
+
+\input{tables/t_replays}
+
+\subsection{A hot climate and an occupancy-based ventilation layer}\label{sec:l1}
+To test whether the findings carry over to a hot climate, the same building is moved to New Delhi (28.6\,\si{\degree}N, a composite climate), using TMYx 2007--2021 weather~\cite{tmyx} and design days from the same source so that the HVAC equipment is re-sized for the hotter conditions. Each Melbourne replay window is shifted into the Delhi cooling season by a whole number of weeks. Weekdays, measured occupancy, occupancy forecasts and the DR calendar therefore stay the same, and only the weather changes: the February window becomes 3--21 June (a shift of 119 days) and the December window 4--25 May (161 days), the hottest weeks of the Delhi pre-monsoon summer (Fig.~\ref{fig:weather}). The controller's forecasts follow the original dates while its weather inputs follow the shifted dates, so no information leaks between windows.
+
+The ventilation layer, referred to as L1 (with L0 denoting setpoint control), sets the outdoor-air flow of the air system at every time step during scheduled occupied hours to the occupancy-based requirement
+\begin{equation}
+\begin{aligned}
+\dot m_{\mathrm{OA},k}&=\rho_{\mathrm{air}}\sum_{i=1}^{5}\Big(R_p\,\bar N_i\,\hat o_{i,k}+R_a\,A_i\,\big(1-s_{i,k}\big)\Big),\\
+s_{i,k}&=\mathbb 1\big[\text{zone $i$ vacant for}\ \ge 2\ \text{bins}\big],
+\end{aligned}
+\label{eq:oa}
+\end{equation}
+where $R_p=\SI{2.36}{\litre\per\second}$ per person and $R_a=\SI{0.305}{\litre\per\second\per\square\metre}$ are the office rates of ASHRAE~62.1~\cite{ashrae621}, $\hat o_{i,k}$ is the most recently observed presence, and $s_{i,k}$ is the standby flag of Guideline~36~\cite{g36}, which drops the floor-area component in empty zones. When outdoor air is more than \SI{2}{\kelvin} cooler than the average zone, the reset is suspended and the native minimum outdoor-air flow is restored, so that free cooling is not lost; without this lockout the ventilation layer increased consumption in Melbourne by 3.3\,\%. In this EnergyPlus model the minimum airflow of the VAV terminals could not be changed during a run, so the layer adjusts outdoor air only and the terminal minimum remains at 30\,\%. The ventilation layer follows fixed rules; the predictive controllers are unchanged and simply act on a building that ventilates differently.
+
+Combining two climates with two levels of control gives four configurations: Melbourne with setpoint control (L0, the configuration of Sections~\ref{sec:system}--\ref{sec:results}), Melbourne with setpoint and ventilation control (L0+L1), and the same two for New Delhi. For each new configuration, the thermal model and the safety margins were recalibrated from a two-week commissioning run in which setpoints were varied at random, following exactly the procedure and validation tests used for the original model (Table~\ref{tab:commission}). The Delhi commissioning run took place in April (6--27 April), before both test windows.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.9\textwidth]{fv06_weather.pdf}
+\caption{Outdoor dry-bulb temperature over the control periods of the four test windows (replay group A).}
+\label{fig:weather}
+\end{figure*}
+
+\input{tables/t_commission}
+
+\subsection{Occupancy forecasts and scenarios}
+Occupancy is forecast by three small neural networks (two hidden layers of 256 and 128 units, SiLU activation, dropout 0.1), which take the last 24 five-minute presence values and calendar features and predict the probability of presence over the next three hours (36 steps). They were trained with binary cross-entropy and the AdamW optimizer on data from 7 October to 17 November 2019 and calibrated on a later period. At each decision, the forecast is used to weight a library of complete recorded five-room sequences, from which $S=32$ scenarios are drawn; drawing whole sequences preserves the persistence of visits and the correlation between rooms. Five further \emph{stress} scenarios assume that every zone becomes occupied immediately and stays occupied. Sampling whole sequences matters because discomfort accumulates over a stay: a scenario either contains a long visit or it does not, and it is the long visits that produce the worst discomfort.
+
+\subsection{Thermal and electrical model}
+The controller predicts zone temperatures and HVAC electricity with an ensemble of five ridge-regression models, each fitted to a bootstrap sample of whole days. Each model predicts the change in the five zone temperatures and the HVAC electricity of the next interval from 56 standardized features $\tilde{\bm\phi}_k$:
+\begin{equation}
+\begin{aligned}
+\begin{bmatrix}\widehat{\Delta\mathbf T}^{(m)}_k\\ \hat e^{(m)}_k\end{bmatrix}&=W_m\tilde{\bm\phi}_k+\mathbf b_m,\\
+\widehat{\mathbf T}_{k+1}&=\widehat{\mathbf T}_k+\widehat{\Delta\mathbf T}_k,\qquad m=1,\dots,5 .
+\end{aligned}
+\label{eq:model}
+\end{equation}
+For each zone, the features include the deviation of the temperature from \SI{24}{\celsius}, its most recent change, its deviation from a slowly varying thermal-storage state $M_i$, the outdoor--indoor temperature difference (also restricted to active hours), terms describing whether the setpoint is above or below the current temperature, a heating term and the zone's presence; solar irradiance, its daily harmonics and time-of-day terms complete the set. The thermal-storage state follows
+\begin{equation}
+\mathbf M_{k+1}=(1-\alpha)\mathbf M_k+\alpha\widehat{\mathbf T}_{k+1},\qquad \alpha=1/72,
+\label{eq:mass}
+\end{equation}
+a first-order filter with a six-hour time constant that represents heat stored in the envelope and furnishings. A candidate command is discarded if any predicted temperature change exceeds \SI{\pm 2}{\kelvin} or is not finite. Table~\ref{tab:validation} reports accuracy on held-out data against validation thresholds fixed in advance. One-step errors are below \SI{0.08}{\kelvin}, the 95th-percentile error of the worst zone over three hours is \SI{1.38}{\kelvin}, and a second, independent excitation run reproduces these figures without refitting. The three-hour error is an order of magnitude larger than the one-step error; it is this growth of error with the horizon that any safety margin must absorb (Section~\ref{sec:collapse}).
+
+\input{tables/t_validation}
+
+\subsection{Linear analysis of the model}\label{sec:linear}
+Equations~\eqref{eq:model}--\eqref{eq:mass} define a discrete-time system that is nonlinear overall but affine within each region where the setpoint terms keep the same sign. To analyse it with standard control tools, we define the state, input and disturbance vectors
+\begin{equation}
+\mathbf x_k=\begin{bmatrix}\mathbf T_k\\ \mathbf T_{k-1}\\ \mathbf M_k\end{bmatrix}\in\mathbb R^{15},\quad
+\mathbf u_k=\mathbf T^{\mathrm{sp}}_k\in\mathbb R^{5},\quad
+\mathbf w_k=\begin{bmatrix}\mathbf o_k\\ T_{\mathrm{out},k}\\ I_{\mathrm{sol},k}\end{bmatrix}\in\mathbb R^{7},
+\end{equation}
+the linearization about an operating point $(\mathbf x_0,\mathbf u_0,\mathbf w_0)$ is
+\begin{equation}
+\begin{aligned}
+\delta\mathbf x_{k+1}&=F\,\delta\mathbf x_k+G\,\delta\mathbf u_k+E\,\delta\mathbf w_k,\\
+\delta\mathbf y_k&=C\,\delta\mathbf x_k,\qquad C=[\,I_5\ \ 0\ \ 0\,],
+\end{aligned}
+\label{eq:ss}
+\end{equation}
+with $F=\partial\mathbf f/\partial\mathbf x$, $G=\partial\mathbf f/\partial\mathbf u$ and $E=\partial\mathbf f/\partial\mathbf w$ evaluated by central finite differences of the step map, and the power output $\delta\hat P_k=\mathbf h_x^\top\delta\mathbf x_k+\mathbf h_u^\top\delta\mathbf u_k$. The transfer matrix from setpoints to temperatures is
+\begin{equation}
+\mathbf G_u(z)=C\,(zI-F)^{-1}G,\qquad z=e^{j\omega T_s},\quad T_s=\SI{300}{\second}.
+\label{eq:tf}
+\end{equation}
+We linearize at the average state of native operation between 14:00 and 16:00 on weekdays across all six replays (Table~\ref{tab:bode}), which represents the conditions under which DR decisions are made.
+
+Table~\ref{tab:linear} and Figs.~\ref{fig:pz}--\ref{fig:bode} summarize the results. All five ensemble members, and their average, are asymptotically stable, with spectral radius at most \LinRhoMax{}. The slowest pole corresponds to a time constant of \LinTauMin--\LinTauMax\,h, about three times the three-hour prediction horizon. Six poles form lightly damped complex pairs, which explain the overshoot in the first hour of the step response. The model is fully controllable and observable (both ranks equal 15): every thermal state can be influenced through the zone setpoints and reconstructed from the measured zone temperatures. The steady-state gain from a zone's setpoint to its own temperature lies between \LinDcMin{} and \LinDcMax, whereas gains between zones are at most \LinCross, so the zones interact only weakly through the shared air system and plenum. Raising all setpoints by \SI{1}{\kelvin} reduces HVAC power by \SI{\LinPowerGain}{\kilo\watt} at the operating point, which is the lever that DR exploits.
+
+\input{tables/t_linear}
+
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}{0.36\textwidth}\includegraphics[width=\textwidth]{ctl_pzmap.pdf}\caption{}\end{subfigure}\hfill
+\begin{subfigure}{0.36\textwidth}\includegraphics[width=\textwidth]{ctl_pzmap_zoom.pdf}\caption{}\end{subfigure}
+\caption{Pole--zero map of the linearized predictor in the $z$-plane ($T_s=\SI{300}{\second}$): (a) all poles ($\times$) of the mean model and five ensemble members and the zeros ($\circ$) of the zone-1 setpoint-to-temperature channel; dotted: unit circle. (b) Detail near $z=1$, where the slow thermal-storage poles cluster.}
+\label{fig:pz}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.8\textwidth]{ctl_step.pdf}
+\caption{Step responses of the linearized predictor (mean model). (a) Zone temperature response to a \SI{1}{\kelvin} step of the same zone's setpoint. (b) All zone temperatures (solid) and HVAC power (dashed, right axis) after a uniform \SI{1}{\kelvin} step of all setpoints.}
+\label{fig:step}
+\end{figure*}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{ctl_bode.pdf}
+\caption{Bode diagram of the diagonal setpoint-to-temperature channels $[\mathbf G_u(e^{j\omega T_s})]_{ii}$ up to the Nyquist frequency $\pi/T_s$ (vertical line).}
+\label{fig:bode}
+\end{figure}
+
+\input{tables/t_bode}
+
+The frequency response divides the zones into two groups (Fig.~\ref{fig:bode}, Table~\ref{tab:bode}). Zones 1, 4 and 5, whose afternoon temperatures sit slightly above the setpoint, follow setpoint changes almost one-to-one, with bandwidths corresponding to periods of \LinBwFastH--0.71\,h: a setpoint change takes effect within one or two decisions. Zones 2 and 3 sit at or below the setpoint, so cooling is only partly active, and their response is dominated by the slow storage mode, with bandwidth periods of 16--\LinBwSlowH\,h. This has a direct consequence for comfort protection. Because the slow mode decays with a time constant of about \LinTau\,h, a temperature excursion early in the horizon persists for the rest of it, and the discomfort it causes accumulates at every subsequent step of an ongoing stay. A margin added to each predicted temperature is thus integrated by an almost marginally stable mode, which is why safety margins compound rather than average out (Section~\ref{sec:collapse}).
+
+\subsection{Measuring discomfort during occupied stays}
+Comfort is measured as the temperature departure from the comfort band, accumulated while a zone is occupied:
+\begin{equation}
+d(T)=[22-T]_+ + [T-25]_+,\qquad X_{i,v}=\sum_{k\in v} o_{i,k}\, d(\bar T_{i,k})\,\Delta t ,
+\label{eq:exposure}
+\end{equation}
+where $\Delta t=1/12$\,h and $\bar T$ is the mean air temperature over the interval. We call $X_{i,v}$ the \emph{exposure} of stay (episode) $v$ in zone $i$. A stay ends after ten minutes of vacancy and is not reset at midnight. Because the increments are never negative, exposure can only grow: once incurred, it cannot be removed by cooling later. In block-diagram terms (Fig.~\ref{fig:exposure}), exposure is the output of a discrete-time integrator with a dead-zone at its input and a reset triggered by vacancy. A stay is counted as a comfort violation (breach) if $X_{i,v}$ exceeds a threshold $b$; we report $b=0.10$ and \SI{0.25}{\kelvin\hour}, the latter being equivalent to one kelvin above the band for fifteen minutes. The measure is the occupancy-based counterpart of the BOPTEST thermal-discomfort indicator~\cite{boptest} and of discomfort-history formulations~\cite{history}.
+
+\section{Feasibility-graded recovery control}\label{sec:controller}
+\subsection{Overall structure}
+Figure~\ref{fig:loop} shows the closed loop as a block diagram. The supervisor makes a decision every \SI{900}{\second}; a rate-transition block holds each command for three plant steps of \SI{300}{\second}, and a saturation block keeps it within 23.3--\SI{29.4}{\celsius}. The plant block contains the EnergyPlus building with its own VAV and plant controls, driven by the weather file and the measured occupancy. Zone temperatures and presence are fed back through the exposure integrator (subsystem D) and a memory block that stores the previous temperatures, the thermal-storage state and the status of ongoing stays. Together with the native schedule, the occupancy scenarios and the weather observed so far, these signals form the inputs of the FGRC supervisor (subsystem B), which contains the predictive model (subsystem C). The diagrams use MATLAB/Simulink block conventions and were generated directly from the implemented code, so they describe exactly the signal flow of the Python implementation used in the experiments.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.9\textwidth]{fgrc_01_closed_loop.pdf}
+\caption{Block diagram of the FGRC closed loop (Simulink-style notation). Thick lines: vector signals with dimension in brackets; dashed line: decision diagnostics to the logger.}
+\label{fig:loop}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.8\textwidth]{fgrc_04_exposure_recovery.pdf}
+\caption{Subsystem D: occupied-episode exposure integrator with dead-zone comfort nonlinearity, vacancy-driven reset, and the recovery feedback law $\kappa_r$ used inside the rollout.}
+\label{fig:exposure}
+\end{figure*}
+
+\subsection{Candidate commands, predicted recovery and objective}
+At each decision the controller chooses among 126 candidate commands, $\mathcal A=\mathcal V\times\{3,6,12\}$. Each candidate combines one of 42 sets of setpoint offsets for the five zones (uniform, single-zone or mixed) with a duration of 15, 30 or 60 minutes. While a candidate is active, the setpoint of zone $i$ is $u^a_{i,k+h}=\mathrm{clip}(u^0_{k+h}+v_i,23.3,29.4)$. What happens afterwards is where the controllers differ. A \emph{scenario} controller assumes that the building simply returns to its native schedule. A \emph{recovery-aware} controller instead predicts how the building's own controls will react to a warm room (Fig.~\ref{fig:exposure}), using the feedback law
+\begin{equation}
+\kappa_{r,i}(T,X)=\begin{cases}23.3\,\si{\celsius}, & T_i>24.6\lor(X_i>0.8B\wedge T_i>24.0),\\ 23.9\,\si{\celsius}, & \text{otherwise,}\end{cases}
+\label{eq:recovery}
+\end{equation}
+during occupied hours. Each candidate is simulated forward for $H=36$ steps (three hours) in every scenario, using its assigned ensemble model, and scored by
+\begin{equation}
+J(a)=\underbrace{\frac1S\sum_{s=1}^S\sum_{h=0}^{H-1}\tilde c_{k+h}\,\hat e^{+}_{h,s}(a)}_{J_E(a)}
++\lambda\underbrace{\frac1S\sum_{s=1}^S\sum_{h=0}^{H-1}\sum_{i=1}^5\widehat{\Delta X}_{i,h,s}(a)}_{J_X(a)} ,
+\label{eq:objective}
+\end{equation}
+where $\tilde c_k=c_k+0.15\,w\,I^{\mathrm{ev}}_k$ adds an event weight $w$ to the time-of-use tariff $c_k$, and $\lambda=1$. The first term is the expected electricity cost and the second the expected additional discomfort. As in any receding-horizon controller, only the first step of the best candidate is applied, and the problem is solved again 15 minutes later with new measurements. Because the prediction includes the recovery response, the trajectory after the candidate ends is that of the building under its own feedback, not an idealized return to the schedule.
+
+\subsection{Fixed safety margins and why they fail}\label{sec:collapse}
+A comfort-constrained controller accepts a candidate only if a high-percentile estimate of its predicted exposure stays within a budget $B$. To account for model error, each predicted temperature is widened by the empirical lower and upper error bounds $\ell_{h,i}$ and $v_{h,i}$ (95th percentiles from 32 three-hour calibration windows), scaled by a factor $\kappa$:
+\begin{equation}
+\bar d_\kappa(\hat T)=\max\{d(\hat T-\kappa\ell),\,d(\hat T+\kappa v)\},
+\label{eq:envelope}
+\end{equation}
+Accumulating this widened departure over each stay, as in Eq.~\eqref{eq:exposure}, gives the bounded peak exposure $R^\kappa_s(a)$ of candidate $a$ in scenario $s$. The screening risk is the average of the four worst of the 32 probabilistic scenarios, or the worst stress scenario if that is higher:
+\begin{equation}
+\rho_\kappa(a)=\max\Big\{\tfrac14\textstyle\sum_{j=29}^{32}R^\kappa_{(j)}(a),\ \max_{s\in\mathcal S_{\mathrm{stress}}}R^\kappa_s(a)\Big\}.
+\label{eq:risk}
+\end{equation}
+The fixed-margin controller uses the full margin ($\kappa=1$) together with the stress scenarios and accepts the set $\mathcal A_B=\{a\in\mathcal A_{\mathrm{valid}}:\rho_1(a)\le B\}$. If this set is empty it falls back to the candidate with the lowest risk, ranked lexicographically, which corresponds to the prioritized minimal-violation relaxation of~\cite{vada}. Because the screening risk averages the upper tail of the scenario distribution, it is an estimate of the conditional value-at-risk~\cite{cvar}. The second classical remedy for infeasibility is the exact-penalty soft constraint~\cite{kerrigan}:
+\begin{equation}
+a^\star_{\mathrm{pen}}=\arg\min_{a\in\mathcal A_{\mathrm{valid}}}\Big\{J(a)+\rho_p\,\big[\rho_1(a)-B\big]_+\Big\},\qquad \rho_p=100,
+\label{eq:penalty}
+\end{equation}
+The penalty weight is large compared with typical differences in the objective between candidates (exposure in K\,h against cost of order one), so the controller chooses from $\mathcal A_B$ whenever that set is not empty and otherwise trades excess risk against the objective. Both alternatives use the same full margin ($\kappa=1$) as the strictest test of FGRC.
+
+\begin{proposition}[Monotone shrinkage]\label{prop:shrink}
+For a fixed decision state, candidate trajectories and scenarios, $\kappa'\ge\kappa\ge0$ implies $\rho_{\kappa'}(a)\ge\rho_\kappa(a)$ for every $a$, hence $\mathcal A_B(\kappa')\subseteq\mathcal A_B(\kappa)$.
+\end{proposition}
+\begin{proof}
+$d$ is convex and non-negative, so its maximum over the interval $[\hat T-\kappa\ell,\hat T+\kappa v]$ is attained at an endpoint and equals $\bar d_\kappa(\hat T)$. The interval grows with $\kappa$, so $\bar d_\kappa$ is non-decreasing in $\kappa$, and at $\kappa=0$ it equals $d(\hat T)$. Episode sums, running maxima, upper-tail means and the maximum with stress paths are all order-preserving, so $\rho_\kappa$ inherits the monotonicity.
+\end{proof}
+
+Proposition~\ref{prop:shrink}, together with the linear analysis of Section~\ref{sec:linear}, explains the failure. The extra departure $\bar d_\kappa-d\ge0$ is added at every one of the 36 prediction steps for as long as a stay continues, and the temperature excursion that produces it decays only with the \LinTau\,h storage mode. For a stay that lasts the whole horizon, the margin's contribution therefore grows with every remaining step. On a typical afternoon, the margin alone can push the risk of all 126 candidates above $B$; from then on, the backup rule rather than the objective decides what the building does.
+
+\begin{remark}
+Fallback collapse is not specific to one budget value. When an occupied zone is already close to the upper comfort limit and a long stay is expected, every candidate carries a margin contribution of the same sign at every remaining step, and the remaining budget $B-X$ can be smaller than this contribution for all of them. A fixed margin therefore trades protection in difficult situations against feasibility in ordinary ones, and no single value of $\kappa$ escapes this trade-off.
+\end{remark}
+
+\subsection{Graded comfort tests}
+FGRC replaces the single test with an ordered sequence of tests, or tiers, $j=0,1,2$, which apply the full, half and no margin ($\kappa_j=1,\tfrac12,0$); the stress scenarios are included in tiers 0 and 1 only. Tier 3 accepts every valid candidate:
+\begin{equation}
+\mathcal A_j=\{a\in\mathcal A_{\mathrm{valid}}:\rho^{(j)}(a)\le B\},\qquad \mathcal A_3=\mathcal A_{\mathrm{valid}} .
+\label{eq:tiers}
+\end{equation}
+The controller applies the candidate that minimizes the \emph{same} objective within the strictest tier that contains at least one candidate:
+\begin{equation}
+\begin{aligned}
+j^\star&=\min\{j:\mathcal A_j\neq\emptyset\},\qquad a^\star=\arg\min_{a\in\mathcal A_{j^\star}}J(a),\\
+\mathbf u_k&=\mathrm{sat}_{[23.3,\,29.4]}\big(\mathbf u^{a^\star}_{k}\big).
+\end{aligned}
+\label{eq:fgrc}
+\end{equation}
+
+\begin{proposition}[Nesting and persistent optimization]\label{prop:nest}
+$\mathcal A_0\subseteq\mathcal A_1\subseteq\mathcal A_2\subseteq\mathcal A_3$. Consequently, whenever $\mathcal A_{\mathrm{valid}}\ne\emptyset$, FGRC selects an action by minimizing $J$ over a non-empty set, and that action satisfies the most conservative screen that any candidate can satisfy.
+\end{proposition}
+\begin{proof}
+Tiers 0 and 1 differ only in $\kappa$, so $\mathcal A_0\subseteq\mathcal A_1$ by Proposition~\ref{prop:shrink}. Tier 2 sets $\kappa=0$ and drops the stress term, and both changes can only lower $\rho$, so $\mathcal A_1\subseteq\mathcal A_2$. The last inclusion holds by definition. Selecting the first non-empty tier yields the smallest non-empty member of the chain.
+\end{proof}
+
+FGRC therefore never hands the building over to a fixed rule while any valid candidate exists. The optimizer stays in the loop, and the caution applied at each decision adapts to what the situation allows. Tier~3 is not an ad hoc fallback but the soft recovery controller itself, whose objective already penalizes predicted discomfort. Viewed as a control law, Eq.~\eqref{eq:fgrc} tightens the constraint by an amount that depends on the state: the margin $\kappa_{j^\star}$ is chosen online as the largest value in the sequence for which the tightened problem can still be solved.
+
+Figure~\ref{fig:supervisor} shows the supervisor as a block diagram. A single forward simulation of the ensemble produces the predicted temperatures, energy and exposure of all 126 candidates in all 37 scenarios. Three gain blocks scale the error bounds by $\kappa_j$, peak-bound blocks compute the risks $\rho^{(j)}$, comparison blocks test them against $B$, and logical blocks combine the results with the validity check. A priority selector passes the first non-empty set to a minimization over $J$. Because all tiers reuse the same simulation, the graded tests add only three comparisons per candidate to the computation. Algorithm~\ref{alg:fgrc} summarizes one decision, and Fig.~\ref{fig:predictor} shows the model subsystem in the linearized form of Eq.~\eqref{eq:ss}.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.9\textwidth]{fgrc_02_supervisor.pdf}
+\caption{Subsystem B: FGRC supervisor. The ensemble rollout feeds three parallel screening channels with envelope gains $\kappa_0=1$, $\kappa_1=\tfrac12$ and $\kappa_2=0$; the priority selector chooses the first non-empty admissible set, over which the masked arg-min minimizes the common objective $J$.}
+\label{fig:supervisor}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.8\textwidth]{fgrc_03_predictor.pdf}
+\caption{Subsystem C: thermal predictor of one ensemble member in state-space form (Eq.~\ref{eq:ss}), with matrix gains $F$, $G$, $E$, $C$, a unit delay at the plant sampling time, the increment saturation that marks invalid candidates, and the HVAC power output.}
+\label{fig:predictor}
+\end{figure*}
+
+\begin{algorithm*}[!t]
+\caption{One FGRC decision (every \SI{15}{\minute}).}\label{alg:fgrc}
+\begin{algorithmic}[1]
+\State Read zone temperatures, completed presence and weather; update episode exposures $X_i$ (Fig.~\ref{fig:exposure}).
+\If{native setpoint is the unoccupied setback} \State apply $u^0$ and \Return \EndIf
+\State Draw $S=32$ occupancy scenarios; append 5 stress paths; assign ensemble members round-robin.
+\For{each candidate $a\in\mathcal A$ (vectorized over candidates and paths)}
+\State Roll out $H=36$ steps: prefix $u^a$, then recovery law~\eqref{eq:recovery}.
+\State Accumulate $J_E(a)$, $J_X(a)$ and bounded exposures for $\kappa\in\{1,\tfrac12,0\}$.
+\EndFor
+\State Mark candidates with $|\widehat{\Delta T}|>2$\,K or non-finite outputs as invalid.
+\If{no candidate is valid} \State apply the recovery law $\kappa_r$ and \Return \EndIf
+\State Compute $\rho^{(j)}(a)$ for $j=0,1,2$; $j^\star\gets$ first tier with $\mathcal A_j\neq\emptyset$ (else $j^\star=3$).
+\State Apply the first command of $\arg\min_{a\in\mathcal A_{j^\star}}J(a)$, saturated to 23.3--\SI{29.4}{\celsius}; log $j^\star$, $|\mathcal A_{j^\star}|$ and $J$.
+\end{algorithmic}
+\end{algorithm*}
+
+\subsection{Implementation}
+Table~\ref{tab:settings} lists the settings shared by all predictive controllers. The forward simulation is vectorized over the 126 candidates and 37 scenarios, so that one decision evaluates $126\times37\times36\approx1.7\times10^5$ model steps. The controller is written in Python with NumPy and exchanges commands and measurements with EnergyPlus through its callback interface at every time step.
+
+\begin{table*}[!t]
+\centering
+\caption{Controller and predictor settings shared by all predictive configurations.}
+\label{tab:settings}
+\small
+\begin{tabular}{p{3.6cm}p{11.4cm}}
+\toprule
+Component & Setting\\
+\midrule
+Occupancy network & 24 past bins $\to$ 36 future bins; hidden 256/128; SiLU; dropout 0.1; 3 seeds; AdamW, learning rate $10^{-3}$, weight decay $10^{-4}$\\
+Scenario library & 256 nearest recorded five-room sequences; 32 weighted draws; 5 persistent-presence stress paths\\
+Thermal ensemble & 5 bootstrap ridge models, 56 inputs, 6 outputs, $\lambda_R=100$; 2,880 training and 1,152 validation intervals\\
+Thermal memory & $\alpha=1/72$ (6\,h filter time constant)\\
+Candidate set & 42 offset vectors $\times$ \{15, 30, 60\}\,min; offsets from \{$-0.6$, 0, 0.6, 1.2, 2, 5.5\}\,K\\
+Timing & 5\,min plant and predictor step; 15\,min decisions; 3\,h horizon ($H=36$)\\
+Command limits & 23.3--\SI{29.4}{\celsius}\\
+Comfort & 22--\SI{25}{\celsius} band; episode ends after 10 vacant minutes; $B=\SI{0.25}{\kelvin\hour}$\\
+Objective & tariff 0.30 (event) / 0.15; event weight $w\in\{2,6\}$; $\lambda=1$\\
+Error envelope & 95th-percentile endpoints $(\ell_h,v_h)$ from 32 three-hour calibration windows\\
+FGRC tiers & $\kappa=(1,\tfrac12,0)$; stress paths in tiers 0--1; tier 3 unscreened\\
+Recovery law & 23.3\,\si{\celsius} if $T>24.6$ or ($X>0.8B$ and $T>24.0$), else 23.9\,\si{\celsius}\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Experimental design}\label{sec:design}
+\subsection{Simulation protocol}
+Each simulation begins with a seven-day warm-up under native control, followed by an intervention period with a DR event on every weekday and two further days of native operation. These final days are included in the scored period so that any delayed rebound is counted (Table~\ref{tab:replays}). The February window (intervention 12--21 February, 8 events) and the December window (2--13 December, 10 events) are combined with the three room groups, giving six replays, \REventDays{} event days and \RNatVisits{} occupied stays. The forecasting models, thermal models and safety margins were fixed before any test run and are identical across replays. Room groups B and C share no occupancy data with the model calibration, and the December window lies outside the period used to calibrate the thermal model.
+
+\subsection{Controllers compared}
+In the temperate study, eleven controller configurations share the same building, weather, occupancy, warm-up and command limits (Table~\ref{tab:controllers}). The exact-penalty controller was added for the study of Section~\ref{sec:v4}, in which nine controllers (all predictive controllers with $w=6$, plus FGRC with $w=2$) are run in each of the four configurations. The controllers were chosen so that neighbouring pairs differ in a single design element: scenario MPC and soft recovery differ only in how they predict recovery; soft recovery and the fixed-margin controller only in the hard comfort test; and the fixed-margin controller and FGRC only in the graded tests. In the temperate study the predictive controllers are run with event weights $w=2$ and $w=6$, and all of them choose from the same 126 candidates. Five further variants of FGRC form the ablation study of Section~\ref{sec:ablation}.
+
+\begin{table*}[!t]
+\centering
+\caption{Controllers compared. All predictive controllers share the candidate library, occupancy scenarios, thermal ensemble, horizon and command limits.}
+\label{tab:controllers}
+\small
+\begin{tabular}{p{3.3cm}p{3.6cm}p{3.6cm}p{4.3cm}}
+\toprule
+Controller & Prediction after prefix & Comfort handling & Infeasibility handling\\
+\midrule
+Native & -- & fixed 23.9\,\si{\celsius} & --\\
+Reactive & -- & 23.9\,\si{\celsius} if last bin occupied, else 29.4\,\si{\celsius} & --\\
+Scenario MPC & native schedule & soft: $w$-weighted objective + exposure penalty & none needed\\
+Episode budget & native schedule & hard screen, nominal ($\kappa=0$), $B=0.25$ & native setpoint\\
+Soft recovery & recovery law $\kappa_r$ & soft: $J=J_E+\lambda J_X$ & none needed\\
+Fixed-margin & recovery law $\kappa_r$ & hard screen, $\kappa=1$ + stress, $B=0.25$ & minimum-risk fallback\\
+Exact penalty & recovery law $\kappa_r$ & $J+\rho_p[\rho_1-B]_+$, $\rho_p=100$ & none needed (soft)\\
+\textbf{FGRC} & recovery law $\kappa_r$ & ladder $\kappa=(1,\tfrac12,0)$, $B=0.25$, soft $J$ inside & next tier; tier 3 = soft recovery\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Metrics and statistics}
+HVAC electricity is the sum of the cooling, heating, fan and pump meters, and savings are expressed relative to native operation over the scored period. In the study of Section~\ref{sec:v4}, all savings are expressed relative to native setpoint control in the same climate and replay, and are reported over four nested accounting periods: the whole scored period, occupied hours (06:00--20:00) of event days, the event window (14:00--18:00), and the mean daily peak of five-minute HVAC power during events. Because each period has a different denominator, the same controller can show figures that differ by a factor of two or more; reporting all four makes our results comparable with studies that use any one of them. The event reduction is the electricity saved between 14:00 and 18:00, and daily savings are divided into five periods: before noon, 12:00--14:00, the event, recovery (18:00--20:00) and after 20:00. Demand is characterized by the daily maximum five-minute HVAC power during events and by the rebound after the event. To describe the flexibility offered to the electricity system~\cite{junker,reynders}, we also report the mean reduction of HVAC power over the four-hour event window (in kW and per square metre of floor area), the \emph{firm} reduction exceeded on 90\,\% of event days, and the share of event days on which any reduction was delivered. Comfort is reported through the exposure of Eq.~\eqref{eq:exposure}, the number of stays above 0.10, 0.25 and \SI{0.50}{\kelvin\hour}, and, as a secondary indication, the mean PPD during occupied hours computed by EnergyPlus with assumed clothing, activity and air speed. For paired comparisons, each of the \REventDays{} event days is one observation; we report mean differences with 95\,\% bootstrap confidence intervals (20\,000 resamples) and Wilcoxon signed-rank $p$-values. Because days within a replay are not independent, we also apply a sign test to the six replays ($p=0.031$ when all six favour the same controller). Finally, a dominance criterion against scenario MPC ($w=2$), declared before the runs, is evaluated for each replay.
+
+\subsection{Verification}
+Every simulation output is checked independently: occupant numbers, setpoints and timestamps are compared with the commands sent, the number of completed time steps with the expected number, and the warm-up period with native operation, which it must match exactly. Re-running the February group-A replay from an earlier study reproduced its soft-recovery result to the last reported digit (\SI{348.247}{\kilo\watt\hour}). The year of each window is read from the simulation metadata rather than assumed, which matters for the December window.
+
+\section{Results in the temperate climate}\label{sec:results}
+\subsection{Fixed margins leave the controller without a choice}
+Figure~\ref{fig:collapse}(a) shows what happened in an earlier study when the comfort budget of the fixed-margin controller was varied on the February group-A replay. Tightening the budget from \SI{0.50}{} to \SI{0.10}{\kelvin\hour} increased the share of decisions taken by the backup rule from 40\,\% to 100\,\%, reduced the saving from 3.6\,\% to 1.1\,\%, and increased the number of stays above \SI{0.25}{\kelvin\hour} from one to six. Removing the margin altogether restored a saving of 5.9\,\%. The six replays of the present study confirm the pattern. With $w=6$, the fixed-margin controller fell back at \RFixSixFallback\,\% of its \RFixSixDec{} decisions (Table~\ref{tab:decisions}), saved \RFixSixSaveMin--\RFixSixSaveMax\,\% (\RFixSixSave\,\% overall), delivered only \SI{\RFixSixEvent}{\kilo\watt\hour} of event reduction against \SI{\RSoftSixEvent}{\kilo\watt\hour} for soft recovery, and caused \RFixSixBrQuarter{} stays above \SI{0.25}{\kelvin\hour}, more than any other controller (Table~\ref{tab:pooled}). The fallback was not limited to difficult hours: it was triggered at 66.8\,\% of decisions between 09:00 and 18:00 and at 52.3\,\% during events. A stricter predicted constraint thus led to worse actual comfort, because once the backup rule takes over, commands follow a risk ranking whose real thermal consequences the test never evaluated.
+
+FGRC avoids this failure. Its decisions were spread across the graded tests (Fig.~\ref{fig:collapse}b): \RFgSixTierA\,\% passed the strictest test (tier~0), \RFgSixTierB\,\% the half-margin test (tier~1), \RFgSixTierC\,\% the nominal test (tier~2) and \RFgSixTierD\,\% none (tier~3), with nearly identical shares in all six replays. The optimizer chose the command at every decision, and on average \FgSixAdm{} of the 126 candidates passed the selected test.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc02_collapse.pdf}
+\caption{(a) Fixed-margin controller, February group A, $w=2$: share of decisions taken by the backup rule, number of stays above \SI{0.25}{\kelvin\hour} (br.) and saving for each budget. (b) Share of FGRC decisions ($w=6$) taken at each level of the graded tests, by replay.}
+\label{fig:collapse}
+\end{figure*}
+
+\input{tables/t_decisions}
+
+\subsection{When each level of the graded test is used}
+The pattern of test levels over the day (Fig.~\ref{fig:tierhour}a) shows how FGRC adapts to the situation. All unscreened (tier-3) decisions occurred before 09:00, when the zones were still at 19.8--\SI{22.9}{\celsius} on average after the night setback. In this state, the stress scenarios and the scenarios with early arrivals predict under-temperature discomfort that no cooling setpoint can prevent, so every test fails for reasons unrelated to the choice of command; minimizing the objective over all valid candidates is then the correct response. Between 09:00 and 18:00 every decision passed either the full-margin or the half-margin test. During events, 45.7\,\% of decisions passed the full-margin test and 54.3\,\% the half-margin test, and the full margin was used most often between 15:00 and 17:00 (62--67\,\%), when afternoon departures shorten the remaining stays. After 18:00 the zones cool towards the comfort band and the nominal test is used. The hourly fallback share of the fixed-margin controller closely mirrors the complement of FGRC's tier-0 share, confirming that both controllers face the same problem and differ only in how they respond when the strictest test cannot be met.
+
+The number of candidates that pass (Fig.~\ref{fig:tierhour}b) shows that the selected test rarely leaves only one or two options: at the half-margin level, most decisions had 70--120 acceptable candidates. The graded tests therefore leave the optimizer considerable freedom while still applying the strictest test that can be met.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc03_tier_hour.pdf}
+\caption{Use of the graded tests by FGRC ($w=6$), all six replays. (a) Share of decisions at each test level by hour of day; dashed lines mark the DR event. (b) Distribution of the number of candidates passing the selected test.}
+\label{fig:tierhour}
+\end{figure*}
+
+\subsection{Energy and comfort across six replays}
+Table~\ref{tab:pooled} reports the combined results of all ten controllers. FGRC saved \RFgSixSave\,\% ($w=6$) and \RFgTwoSave\,\% ($w=2$) of HVAC electricity, with every replay between \RFgSixSaveMin\,\% and \RFgTwoSaveMax\,\% (Table~\ref{tab:cases}, Fig.~\ref{fig:cases}). It caused no stay above \SI{0.10}{}, \SI{0.25}{} or \SI{0.50}{\kelvin\hour} in any replay, and its worst stay (\SI{\RFgSixMaxexp}{\kelvin\hour}) was no worse than the worst under native operation. Table~\ref{tab:maxexp} shows that this holds replay by replay: FGRC's maximum exposure equals that of native operation in four replays and exceeds it by at most \SI{0.007}{\kelvin\hour} in the other two. Every other controller that achieved substantial savings caused at least one serious episode above \SI{0.25}{\kelvin\hour}: scenario MPC \RScnSixBrQuarter{}, the episode budget \REpbSixBrQuarter{}, soft recovery \RSoftSixBrQuarter{} and the reactive rule \RReaBrQuarter{}; above \SI{0.10}{\kelvin\hour} they caused between 7 and 74.
+
+\input{tables/t_pooled}
+\input{tables/t_cases}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc05_case_savings.pdf}
+\caption{HVAC electricity saving relative to native operation for each replay and controller.}
+\label{fig:cases}
+\end{figure*}
+
+\input{tables/t_maxexp}
+
+When energy is plotted against comfort (Fig.~\ref{fig:tradeoff}), the controllers form two clusters. Those that maximize energy savings (episode budget, scenario MPC, soft recovery and the reactive rule, 5.5--7.3\,\% per replay) reach worst-stay exposures of \SI{0.11}{} to \SI{0.86}{\kelvin\hour}. FGRC forms a separate cluster at 4.0--5.1\,\%, with all worst stays below \SI{0.08}{\kelvin\hour}. The fixed-margin controller is outperformed by every predictive alternative, with the lowest saving and among the highest worst-stay exposures.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc04_tradeoff.pdf}
+\caption{Energy--comfort trade-off. (a) Saving against worst occupied-episode exposure for each replay; dashed line: $B=\SI{0.25}{\kelvin\hour}$. (b) Pooled saving against total breaches at \SI{0.10}{} and \SI{0.25}{\kelvin\hour}.}
+\label{fig:tradeoff}
+\end{figure*}
+
+\subsection{The distribution of discomfort}
+Figure~\ref{fig:tail} shows, for six controllers, the share of all \RNatVisits{} occupied stays whose exposure exceeds a given value. The curve for FGRC coincides with that of native operation over the whole range, and no stay exceeds \SI{0.08}{\kelvin\hour}. Scenario MPC has the heaviest tail, with one stay reaching \SI{\RScnSixMaxexp}{\kelvin\hour}. The fixed-margin controller has the most stays between 0.15 and \SI{0.45}{\kelvin\hour}: under the backup rule, many stays accumulate moderate discomfort rather than a few accumulating a large amount. Soft recovery and the episode budget lie between these extremes.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fc08_tail.pdf}
+\caption{Share of occupied stays whose exposure exceeds a given value, all six replays ($w=6$). FGRC (thick line) coincides with native operation; dotted vertical lines: 0.10 and \SI{0.25}{\kelvin\hour}.}
+\label{fig:tail}
+\end{figure}
+
+\subsection{Day-by-day comparisons}
+Table~\ref{tab:paired} and Fig.~\ref{fig:paired} compare the controllers over the \REventDays{} event days. Compared with soft recovery at the same weight, FGRC saved \SI{\RFgSixvsSoftSixDayMean}{\kilo\watt\hour} per event day (95\,\% CI \RFgSixvsSoftSixDayLo{} to \RFgSixvsSoftSixDayHi{}), that is, about 1.8 percentage points less of HVAC electricity (1.6 points at $w=2$), in exchange for eliminating all \RSoftSixBrTen{} stays above \SI{0.10}{\kelvin\hour} and both stays above \SI{0.25}{\kelvin\hour}. Compared with the fixed-margin controller, which pursues the same comfort goal, FGRC saved \SI{\RFgSixvsFixSixDayMean}{\kilo\watt\hour} more per event day (CI \RFgSixvsFixSixDayLo{} to \RFgSixvsFixSixDayHi{}; better on \RFgSixvsFixSixDayWins{} of \REventDays{} days; $p<0.001$), and its overall saving was 4.5 times larger. Lowering the event weight from $w=6$ to $w=2$ increased FGRC's daily saving by \SI{\FgTwovsSixMean}{\kilo\watt\hour} (CI \FgTwovsSixLo{} to \FgTwovsSixHi{}) but reduced its event-window reduction from \SI{\RFgSixEvent}{} to \SI{\RFgTwoEvent}{\kilo\watt\hour}. The weight $w$ thus trades total energy against event delivery without affecting comfort.
+
+\input{tables/t_paired}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fc07_paired.pdf}
+\caption{Paired differences in daily HVAC electricity saving over \REventDays{} event days (mean and 95\,\% bootstrap CI). Blue: interval excludes zero; orange: interval includes zero.}
+\label{fig:paired}
+\end{figure}
+
+The daily heat map (Fig.~\ref{fig:heatmap}) shows that these differences are systematic rather than driven by a few unusual days. FGRC's saving follows the same day-to-day pattern as that of the other predictive controllers at a consistently lower level, whereas the fixed-margin controller has the lowest saving on almost every day, and on several days uses more electricity than native operation.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc10_heatmap.pdf}
+\caption{Daily HVAC electricity saving relative to native operation for each weekday of the six replays (colour map: parula-type). White lines separate replays.}
+\label{fig:heatmap}
+\end{figure*}
+
+\subsection{The effect of anticipating recovery}
+Because soft recovery and scenario MPC are identical except for how they predict recovery, comparing them isolates the effect of anticipating the building's response. Anticipating recovery did not change energy use: the paired daily difference was \SI{\RSoftSixvsScnSixDayMean}{\kilo\watt\hour} (CI \RSoftSixvsScnSixDayLo{} to \RSoftSixvsScnSixDayHi{}, $p=\RSoftSixvsScnSixDayP$) for $w=6$ and \SI{\RSoftTwovsScnTwoDayMean}{\kilo\watt\hour} (CI \RSoftTwovsScnTwoDayLo{} to \RSoftTwovsScnTwoDayHi{}) for $w=2$. It did, however, reduce the worst discomfort. The worst stay fell from \SI{\RScnSixMaxexp}{} to \SI{\RSoftSixMaxexp}{\kelvin\hour} at $w=6$ and from \SI{\RScnTwoMaxexp}{} to \SI{\RSoftTwoMaxexp}{\kelvin\hour} at $w=2$, and the number of stays above \SI{0.10}{\kelvin\hour} fell from \RScnSixBrTen{} to \RSoftSixBrTen{} and from \RScnTwoBrTen{} to \RSoftTwoBrTen{}. The reason follows from Eq.~\eqref{eq:recovery}: when the controller knows that a warm, occupied room will trigger stronger cooling, candidates that leave a room near the upper comfort limit are charged for the extra electricity and discomfort they cause, and shorter or zone-specific setbacks are preferred. Anticipating recovery is therefore a comfort mechanism rather than an energy mechanism, and FGRC builds its comfort tests on top of it.
+
+\subsection{Where the savings come from}
+Figure~\ref{fig:decomp} and Table~\ref{tab:decomp} divide each controller's saving among five periods of the day. All savings arise on event days; on weekends and on the final native days every controller uses the same electricity as native operation. For FGRC, \RFgSixEventShare\,\% of the saving comes from the event window and most of the rest (\SI{\FgSixBefore}{\kilo\watt\hour}) from setting back empty zones in the morning, while consumption during recovery rose by only \SI{1.1}{\kilo\watt\hour} in total. The predictive controllers save 34--\SI{45}{\kilo\watt\hour} before noon, about twice as much as the reactive rule, which in turn saves more between 12:00 and 14:00 (\SI{\ReaPrecool}{\kilo\watt\hour}) because it sets back every room that was empty in the previous five minutes. The fixed-margin controller saved mainly in the morning and increased consumption during recovery by \SI{6.5}{\kilo\watt\hour}, a clear sign of backup commands that let rooms warm up and then cool them hard.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fc06_decomposition.pdf}
+\caption{Attribution of pooled HVAC electricity savings (six replays, $w=6$) to daily periods. Bars below zero indicate additional consumption; diamonds give the net saving.}
+\label{fig:decomp}
+\end{figure}
+
+\input{tables/t_decomp}
+
+Table~\ref{tab:peaks} adds indicators of peak demand. FGRC lowered the mean event-window peak from \SI{\NatPeak}{} to \SI{\FgSixPeak}{\kilo\watt}, with a post-event rebound of \SI{\FgSixRebound}{\kilo\watt}; soft recovery and scenario MPC lowered it further, to \SI{\SoftSixPeak}{} and \SI{\ScnSixPeak}{\kilo\watt}. The fixed-margin controller \emph{raised} the event peak above native operation, to \SI{\FixSixPeak}{\kilo\watt}, and had the largest rebound (\SI{\FixSixRebound}{\kilo\watt}): the pre-cooling imposed by its backup rule during events worked against the purpose of DR. The mean PPD during occupied hours differs by less than one percentage point between controllers and does not distinguish them, which illustrates why a measure based on discomfort during stays is needed to capture the worst cases.
+
+\input{tables/t_peaks}
+
+\subsection{An example day}
+Figure~\ref{fig:trace} follows room~2 on 14 February, the stay in which the earlier study recorded the first comfort violation of the fixed-margin controller. Under its backup rule, the setpoint alternated between deep pre-cooling and full setback, the room repeatedly exceeded \SI{25}{\celsius} before noon, and exposure rose to \SI{0.33}{\kelvin\hour} within about ninety minutes. Soft recovery raised the setpoint late in the event, after the room had emptied, so the temperature briefly left the comfort band without anyone present. FGRC held a moderate setback that kept the room within 22--\SI{25}{\celsius} throughout the stay while still raising the setpoint above the native value during the event.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.78\textwidth]{fc09_trace.pdf}
+\caption{Closed-loop response of room~2 on 14 February (replay Feb--A, $w=6$): air temperature with the comfort band, applied cooling setpoint and cumulative occupied exposure. Blue shading: room occupied; red bar: DR event.}
+\label{fig:trace}
+\end{figure*}
+
+\subsection{Contribution of each design element}\label{sec:ablation}
+Thirty additional simulations change one element of FGRC at a time on all six replays (Table~\ref{tab:ablation}, Fig.~\ref{fig:ablation}). Only the full design avoids every stay above \SI{0.10}{\kelvin\hour}.
+\begin{itemize}
+\item \emph{The intermediate test.} With only two tests, $\kappa=(1,0)$, FGRC saved \AblTwoSave\,\% (paired difference, full design minus variant, \SI{\AblTwoDiffMean}{\kilo\watt\hour}\,d$^{-1}$, CI \AblTwoDiffLo{} to \AblTwoDiffHi{}), but caused \AblTwoBrTen{} stays above \SI{0.10}{\kelvin\hour}, with a maximum of \SI{\AblTwoMaxexp}{\kelvin\hour}. Without the half-margin test, the \AblBaseTierB\,\% of decisions that FGRC normally takes at that level drop straight to the nominal test.
+\item \emph{Stress scenarios.} Removing the scenarios in which every room becomes occupied raised the saving to \AblNoStressSave\,\% (paired difference \SI{\AblNoStressDiffMean}{\kilo\watt\hour}\,d$^{-1}$, CI \AblNoStressDiffLo{} to \AblNoStressDiffHi{}) and the event reduction to \SI{\AblNoStressEvent}{\kilo\watt\hour}, but caused \AblNoStressBrTen{} stays above \SI{0.10}{\kelvin\hour}. The stress scenarios protect against arrivals that the probabilistic scenarios under-represent.
+\item \emph{The discomfort term in the objective.} Setting $\lambda=0$ left energy use statistically unchanged (difference \SI{\AblLamZeroDiffMean}{\kilo\watt\hour}\,d$^{-1}$, CI \AblLamZeroDiffLo{} to \AblLamZeroDiffHi{}, $p=\AblLamZeroDiffP$) but caused \AblLamZeroBrTen{} stays above \SI{0.10}{} and \AblLamZeroBrQuarter{} above \SI{0.25}{\kelvin\hour}. Within a test level, the test only limits the worst case; the discomfort term then selects, among the candidates that pass, the one causing least discomfort, at no measurable energy cost.
+\item \emph{The comfort budget.} The budget enters both the comfort tests and the predicted recovery response (Eq.~\ref{eq:recovery}). At $B=0.10$ the strictest test could never be met and \AblBTenUnscreened\,\% of decisions were unscreened; the saving dropped to \AblBTenSave\,\% and two stays exceeded \SI{0.10}{\kelvin\hour}. At $B=0.50$ the strictest test was met at \AblBHalfTierA\,\% of decisions, the recovery response was triggered later, and the controller caused \AblBHalfBrTen{} and \AblBHalfBrQuarter{} violations at the two thresholds while saving \emph{less} than the full design (\AblBHalfSave\,\%). The value fixed in advance, $B=0.25$, was the best of the three on both energy and comfort.
+\end{itemize}
+
+\input{tables/t_ablation}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fc11_ablation.pdf}
+\caption{Ablation of FGRC (six replays, $w=6$). (a) Pooled saving; (b) worst episode exposure with $B=\SI{0.25}{\kelvin\hour}$ (dashed); (c) breaches at \SI{0.10}{} and \SI{0.25}{\kelvin\hour}.}
+\label{fig:ablation}
+\end{figure*}
+
+\subsection{A pre-declared dominance test}
+Before the runs, we declared a dominance criterion: a controller should use no more electricity, deliver no less event reduction and cause no more stays above \SI{0.25}{\kelvin\hour} than scenario MPC ($w=2$), and be strictly better on at least one of these. Table~\ref{tab:criterion} shows that only the episode budget passed, in three of six replays at $w=6$. No FGRC configuration passed, and could not have done so: FGRC deliberately gives up some saving in exchange for comfort, which a criterion that requires no loss of energy cannot reward. We report the test for completeness. It illustrates that a single dominance test mixes two objectives that DR programmes may weigh differently, and that the trade-off curve of Fig.~\ref{fig:tradeoff} is the more informative comparison.
+
+\input{tables/t_criterion}
+
+\subsection{Computation}
+An FGRC decision took \FgSixDecMean\,s on average, and \FgSixDecPNF\,s at the 95th percentile of the slowest replay (Fig.~\ref{fig:runtime}, Table~\ref{tab:decisions}), on an Apple M4 laptop running eight simulations in parallel. This is three orders of magnitude shorter than the 15-minute decision interval and similar to the other predictive controllers, because all test levels reuse a single vectorized simulation. The several peaks in the distribution reflect the varying number of ongoing stays and valid candidates at different times of day.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fc12_runtime.pdf}
+\caption{Distribution of FGRC decision time pooled over six replays ($w=6$).}
+\label{fig:runtime}
+\end{figure}
+
+\section{Results in a hot climate and with occupancy-based ventilation}\label{sec:v4}
+\subsection{Baseline operation and model accuracy}
+Table~\ref{tab:configs} summarizes baseline operation in the four configurations. Moving the building to New Delhi more than doubles its HVAC electricity use (\vval{DEL_SP-native-total_ref_kwh} against \vval{MEL_SP-native-total_ref_kwh}\,kWh over six replays) and raises the mean event-window peak from \vval{MEL_SP-native-peak_ref_kw} to \vval{DEL_SP-native-peak_ref_kw}\,kW. Under baseline control, no occupied stay in either climate exceeds \SI{0.08}{\kelvin\hour}, and in New Delhi no stay incurs any discomfort at all, so every comfort violation reported for that climate is caused by the controller under test. The recalibrated models pass the same validation tests as the original one (Table~\ref{tab:commission}), with similar three-hour prediction errors in both climates; in New Delhi, however, these errors were measured under April conditions, a point that becomes important below.
+
+\input{tables/t_configs}
+
+\subsection{How the savings add up}
+Table~\ref{tab:layered} and Fig.~\ref{fig:layers} report the savings of every controller in every configuration over the four accounting periods. Three observations stand out.
+
+First, occupancy-based ventilation is worth little in a mild climate and a great deal in a hot one. On its own it saved \vval{MEL_AS-native-total_pct}\,\% in Melbourne but \vval{DEL_AS-native-total_pct}\,\% in New Delhi, where every kilogram of outdoor air that is not drawn in avoids cooling and dehumidifying air at 35--\SI{42}{\celsius}. (In New Delhi the HVAC system runs only during weekday working hours, so the whole-period and occupied-hours figures coincide.)
+
+Second, the savings from predictive control and from ventilation add up with little interaction. FGRC saved \vval{DEL_SP-graded_w6-total_pct}\,\% when acting on setpoints alone and a further \vval{DEL_AS-graded_w6-total_own_pct}\,\% when added to the ventilation layer, giving a combined reduction of \vval{DEL_AS-graded_w6-total_pct}\,\% overall and \vval{DEL_AS-graded_w6-event_pct}\,\% during events. In Melbourne the corresponding figures are \vval{MEL_SP-graded_w6-total_pct} and \vval{MEL_AS-graded_w6-total_pct}\,\% overall, and \vval{MEL_SP-graded_w6-event_pct} and \vval{MEL_AS-graded_w6-event_pct}\,\% during events. The controllers that pursue savings alone reached \vval{DEL_AS-scenario_w6-total_pct}\,\% (scenario MPC) and \vval{DEL_AS-soft_recovery_w6-total_pct}\,\% (soft recovery) in New Delhi with ventilation control, and up to \vval{DEL_AS-scenario_w6-event_pct}\,\% during events.
+
+Third, the choice of accounting period alone can change a reported saving by a factor of two to three. FGRC in Melbourne saved \vval{MEL_SP-graded_w6-total_pct}\,\% of whole-period, \vval{MEL_SP-graded_w6-ophours_pct}\,\% of occupied-hours and \vval{MEL_SP-graded_w6-event_pct}\,\% of event-window electricity, without any change in its behaviour. Comparisons with published figures are meaningful only when the same period is used.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fv01_layers.pdf}
+\caption{Savings of all controllers ($w=6$) in the four configurations, relative to baseline setpoint control in the same climate, over the whole period, occupied hours of event days, the event window, and the mean daily event-window peak (negative values: peak increased). L0: setpoint control; L0+L1: setpoint and ventilation control.}
+\label{fig:layers}
+\end{figure}
+
+\input{tables/t_layered}
+
+\subsection{The balance between energy and comfort}
+Figures~\ref{fig:tradeoff4} and~\ref{fig:breaches} set energy against comfort for every replay. In the temperate climate the findings of Section~\ref{sec:results} hold: with setpoint control alone FGRC caused no stay above \SI{0.10}{\kelvin\hour}, and with ventilation control it caused one serious episode in six replays while saving \vval{MEL_AS-graded_w6-total_pct}\,\%. In New Delhi every controller caused more discomfort, because each degree of setback heats a room faster. The controllers that pursue savings alone caused \vval{DEL_SP-soft_recovery_w6-breach_025}--\vval{DEL_SP-episode_budget_w6-breach_025} serious episodes (above \SI{0.25}{\kelvin\hour}) with setpoint control and \vval{DEL_AS-soft_recovery_w6-breach_025}--\vval{DEL_AS-episode_budget_w6-breach_025} with ventilation control added, with worst episodes of 0.44--\SI{0.93}{\kelvin\hour}. FGRC caused \vval{DEL_SP-graded_w6-breach_025} and \vval{DEL_AS-graded_w6-breach_025} respectively. All 14 of the latter occurred in the hotter May window; in the June window FGRC caused none, compared with 19--31 for scenario MPC, soft recovery and the episode budget.
+
+The two margin-based alternatives behaved as Section~\ref{sec:collapse} predicts. The fixed-margin controller fell back to its backup rule at \vval{MEL_AS-recovery_budget_w6-fallbackpct}--\vval{DEL_SP-recovery_budget_w6-fallbackpct}\,\% of decisions, and the exact-penalty controller faced an empty admissible set at the same decisions (\vval{MEL_SP-penalty_w6-fallbackpct}\,\% in Melbourne with setpoint control, \vval{DEL_AS-penalty_w6-fallbackpct}\,\% in New Delhi with ventilation control). In these situations the penalty dominates the objective, so the controller minimizes the inflated risk, just as the backup rule does. Its comfort record was better than that of the fixed-margin controller in all four configurations, with only \vval{DEL_AS-penalty_w6-breach_025} serious episodes in New Delhi with ventilation control, the fewest of any controller there. Its savings, however, were small or negative with setpoint control alone (\vval{MEL_SP-penalty_w6-total_pct} and \vval{DEL_SP-penalty_w6-total_pct}\,\%), and with ventilation control it saved no more than the ventilation layer on its own (\vval{MEL_AS-penalty_w6-total_pct} against \vval{MEL_AS-native-total_pct}\,\% in Melbourne; \vval{DEL_AS-penalty_w6-total_pct} against \vval{DEL_AS-native-total_pct}\,\% in New Delhi). Softening the constraint removes the empty choice set, but not the excessive caution that creates it.
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fv02_tradeoff.pdf}
+\caption{Operating-hours saving against worst occupied episode for every replay in the four configurations (squares: FGRC). Dashed line: $B=\SI{0.25}{\kelvin\hour}$.}
+\label{fig:tradeoff4}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=0.85\textwidth]{fv03_breaches.pdf}
+\caption{Number of occupied episodes above 0.10 and \SI{0.25}{\kelvin\hour}, summed over six replays, for each controller and configuration (parula-type colour map).}
+\label{fig:breaches}
+\end{figure*}
+
+\subsection{Day-by-day comparison}
+Table~\ref{tab:v4paired} and Fig.~\ref{fig:paired4} compare FGRC with each alternative day by day. In all four configurations FGRC saved more than both margin-based controllers in every replay (sign test $p=0.031$), by \vval{MEL_AS-graded_w6-recovery_budget_w6-day_saving-mean}--\vval{DEL_SP-graded_w6-penalty_w6-day_saving-mean}\,kWh per event day ($p<0.001$). Compared with the controllers that pursue savings alone it saved less, by 0.7--2.7\,kWh per event day, or 1.8--3.0 percentage points of HVAC electricity depending on the configuration; this is the energy cost of its comfort protection. In New Delhi with ventilation control, for example, the simple reactive rule saved more than FGRC in five of six replays (sign test $p=0.22$) but caused \vval{DEL_AS-reactive-breach_010} stays above \SI{0.10}{\kelvin\hour}, against \vval{DEL_AS-graded_w6-breach_010} for FGRC.
+
+\input{tables/t_v4paired}
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fv05_paired.pdf}
+\caption{Paired difference in daily HVAC electricity saving between FGRC ($w=6$) and each baseline on event days (mean and 95\,\% bootstrap CI), by configuration. Positive: FGRC saves more.}
+\label{fig:paired4}
+\end{figure}
+
+\subsection{How the graded tests adapt, and the effect on peak demand}
+The graded tests adapted to the climate (Fig.~\ref{fig:tiers4}). In Melbourne with ventilation control, the strictest test could be met at \vval{MEL_AS-graded_w6-tier0pct}\,\% of decisions, against \vval{MEL_SP-graded_w6-tier0pct}\,\% without it, which suggests that the smaller outdoor-air load leaves more headroom. In New Delhi, where afternoon heat gains rarely allow the full margin, the half-margin test carried most decisions (\vval{DEL_SP-graded_w6-tier1pct} and \vval{DEL_AS-graded_w6-tier1pct}\,\%), the nominal test about a quarter, and unscreened optimization only \vval{DEL_SP-graded_w6-tier3pct} and \vval{DEL_AS-graded_w6-tier3pct}\,\%. The mean decision time remained \vval{DEL_AS-graded_w6-dec_mean_s}\,s.
+
+With ventilation control, FGRC lowered the mean event-window peak in New Delhi by \vval{DEL_AS-graded_w6-peak_pct}\,\%, from \vval{DEL_AS-graded_w6-peak_ref_kw} to \vval{DEL_AS-graded_w6-peak_kw}\,kW. With setpoint control alone, however, it raised the peak by 13\,\%, to \vval{DEL_SP-graded_w6-peak_kw}\,kW. A likely cause is the anticipated recovery response of Eq.~\eqref{eq:recovery}, which cools warm occupied rooms to \SI{23.3}{\celsius}; on a Delhi afternoon such recoveries can coincide across rooms. Where peak reduction rather than energy is the service being provided, the recovery setpoint or a limit on simultaneous recoveries should be part of the objective, which at present penalizes energy cost only.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fv04_tiers.pdf}
+\caption{Share of FGRC ($w=6$) decisions in each ladder tier, by configuration.}
+\label{fig:tiers4}
+\end{figure}
+
+\subsection{Flexibility offered to the electricity system}
+Table~\ref{tab:flex} and Fig.~\ref{fig:flex} translate the results into the quantities that matter to a system operator or aggregator. In New Delhi with ventilation control, FGRC reduced HVAC demand during events by \vval{DEL_AS-graded_w6-flex_kw}\,kW on average, or \vval{DEL_AS-graded_w6-flex_wm2}\,W\,m$^{-2}$ of floor area. It delivered a reduction on every one of the 54 event days, and the firm reduction exceeded on 90\,\% of days was \vval{DEL_AS-graded_w6-flex_p10}\,kW. Because the ventilation layer remains active in the two hours after the event, demand after 18:00 stayed below the setpoint-only baseline, and there was no rebound. With setpoint control alone, the reduction in New Delhi was smaller (\vval{DEL_SP-graded_w6-flex_wm2}\,W\,m$^{-2}$) but equally dependable: it was delivered on every event day, with the narrowest day-to-day spread of all controllers (Fig.~\ref{fig:flex}). The controllers that pursue savings alone offered larger mean reductions, \vval{DEL_SP-reactive-flex_wm2}--\vval{DEL_SP-scenario_w6-flex_wm2}\,W\,m$^{-2}$ in New Delhi with setpoint control, but they obtained them partly by allowing the comfort violations reported above. Such violations would, in practice, trigger occupant overrides that remove the reduction.
+
+The margin-based alternatives were the least useful to the grid. With setpoint control alone, the fixed-margin controller delivered any reduction on only \vval{DEL_SP-recovery_budget_w6-flex_share_pos}\,\% of event days in New Delhi and \vval{MEL_SP-recovery_budget_w6-flex_share_pos}\,\% in Melbourne, and the exact-penalty controller on \vval{DEL_SP-penalty_w6-flex_share_pos} and \vval{MEL_SP-penalty_w6-flex_share_pos}\,\%. Both had a firm reduction below zero, which means that on a tenth of event days they \emph{increased} demand. They also produced the largest post-event rebounds (up to \vval{DEL_SP-recovery_budget_w6-flex_reb}\,kW). From a system operator's point of view, a resource that fails to respond on roughly half of the called events cannot be relied upon, whatever its comfort record.
+
+Peak demand behaved differently from average demand. FGRC lowered the mean event-window power in all four configurations, but with setpoint control alone in New Delhi it raised the highest five-minute value within the event window by 1.17\,kW, because short recoveries in different rooms occasionally coincided. For programmes that pay for energy reduction over the event, or for average capacity, this is of little consequence. For programmes that measure the maximum demand within an interval, it would need to be addressed, as discussed in Section~\ref{sec:grid}.
+
+\input{tables/t_flex}
+
+\begin{figure*}[!t]
+\centering\includegraphics[width=\textwidth]{fv08_flex.pdf}
+\caption{Distribution of the daily event-window demand reduction per unit floor area across the 54 event days of each configuration (box: interquartile range; whiskers: range of days, outliers not shown). Positive values mean lower demand than native setpoint control.}
+\label{fig:flex}
+\end{figure*}
+
+\subsection{A failure under extreme heat}
+All of FGRC's serious comfort episodes in New Delhi occurred in the May window, when outdoor temperatures reached 40--\SI{42}{\celsius}. Figure~\ref{fig:heatfail} traces the worst of them. At 09:30, with the room at \SI{24.5}{\celsius} and \SI{34}{\celsius} outside, the half-margin test accepted a 15-minute setback to \SI{29.4}{\celsius}. In other words, the model, calibrated in April, predicted that the resulting discomfort would stay within budget even after half the safety margin was added. In the simulated building the room warmed by \SI{2.2}{\kelvin} within 15 minutes, and the stay accumulated \SI{0.30}{\kelvin\hour} within half an hour. From that point the remaining budget was smaller than the margin attached to every candidate, all screened tests were empty, and FGRC optimized without a screen until the room was vacated. Two short setbacks in the afternoon added a further \SI{0.17}{\kelvin\hour}.
+
+This episode exposes the fundamental limit of model-based comfort protection. The graded tests guarantee that the strictest test that can be met \emph{according to the model} is applied; they cannot protect against a model that is biased in conditions it has never seen. Three remedies follow, none of which requires changing the graded structure: calibrating the model on data that include the hottest conditions (or recalibrating it online), limiting the depth of setbacks allowed in occupied rooms as outdoor temperature rises, and widening the safety margin as conditions depart from those seen during calibration. We report the results without these modifications, because no design choice was made using the test periods.
+
+\begin{figure}[!t]
+\centering\includegraphics[width=\columnwidth]{fv07_heatfail.pdf}
+\caption{Extreme-heat failure in New Delhi L0+L1 (replay Dec--A, room 3, 18 May): zone air temperature, cooling setpoint and outdoor temperature (dashed, right axis); selected ladder tier; cumulative occupied exposure with $B=\SI{0.25}{\kelvin\hour}$ (dashed). A single setback at 09:30 exhausts the budget, after which the screened tiers are empty.}
+\label{fig:heatfail}
+\end{figure}
+
+\section{Discussion}\label{sec:discussion}
+\subsection{Why comfort margins should be graded}
+The central lesson of this study is that caution in a comfort constraint should be graded rather than fixed. A margin wide enough to protect occupants in the most difficult situations is too wide for ordinary ones. Because discomfort accumulates over a stay while the building's thermal storage decays over roughly \LinTau\,h, the surplus margin compounds along the prediction horizon until no command is acceptable. No single setting escapes this trade-off: the budget sweep in Fig.~\ref{fig:collapse}(a) moves along a curve on which fewer fallbacks come only at the price of less protection. Grading the margin resolves the conflict at each decision, by applying the strongest test that the current situation allows. The hourly pattern in Fig.~\ref{fig:tierhour} shows that the resulting behaviour is physically sensible: the full margin is used when stays are ending, the half margin while long stays are under way, and unscreened optimization only when the situation makes every test meaningless.
+
+The idea does not depend on the particular model, comfort measure or error description used here. Any test whose strictness increases monotonically with a single parameter (Proposition~\ref{prop:shrink}) can be graded in the same way, including conformal or chance-constrained bounds, and any MPC that evaluates a finite or sampled set of candidate actions can adopt it at almost no computational cost. In the vocabulary of robust MPC, FGRC selects the degree of constraint tightening online from a finite, nested family, and is guaranteed to solve the tightened problem whenever any member of the family is feasible. The comparison with exact-penalty and prioritized-relaxation controllers clarifies why this matters. Both remedies restore feasibility, but in the situations where the margin is too wide they simply minimize the inflated risk and so inherit its over-caution. Relaxing the margin rather than the constraint keeps the comfort target intact while giving the optimizer room to work.
+
+\subsection{What the savings figures mean}
+The results also show how easily savings figures for occupant-centric DR can be misread. Under identical conditions in the temperate climate, seven predictive and rule-based controllers saved between 6.1 and 7.1\,\%, yet the number of occupied stays exceeding \SI{0.10}{\kelvin\hour} ranged from 7 to 74. Neither energy savings nor average comfort indices such as PPD distinguish these controllers; the tail of the discomfort distribution does. A single occupancy replay can also mislead: in the original February replay the soft-recovery controller caused no serious episode, whereas the six-replay evaluation revealed two. Evaluating several occupancy realizations with paired statistics makes such differences visible and allows DR programmes to choose deliberately where to sit on the trade-off between savings and protection.
+
+Two further lessons come from the hot-climate study. First, the largest single saving came from the simplest measure. Resetting outdoor air according to occupancy saved \vval{DEL_AS-native-total_pct}\,\% in New Delhi before any predictive control was applied, and the predictive controllers added 3.4--5.6 percentage points on top. A headline figure of ``30\,\%'' for a predictive controller, reported without separating these contributions, would credit the optimizer with savings that belong to the ventilation sequence. Second, one and the same controller can be said to save 4.3, 5.6 or 9.3\,\% (FGRC in Melbourne) depending on whether savings are expressed relative to the whole period, the occupied hours or the event window. We therefore recommend that studies of occupant-centric DR report savings over several accounting periods, state which systems were controlled, and report the tail of occupied discomfort alongside energy, as in Table~\ref{tab:layered}.
+
+\subsection{Implications for the electricity system}\label{sec:grid}
+The results bear on three questions that matter to grid operators and aggregators: how much flexibility office cooling can offer, how reliably it can be delivered, and how it changes the shape of demand.
+
+\emph{Magnitude.} In the hot climate the combination of ventilation reset and graded predictive control reduced event-window HVAC demand by about \vval{DEL_AS-graded_w6-flex_wm2}\,W\,m$^{-2}$ of floor area relative to setpoint-only operation. As an illustration only, assuming that similar buildings respond similarly and that the responses add, one million square metres of comparable office floor area would correspond to roughly 5\,MW of reduction during each event, with no rebound. Because cooling dominates the summer peak in such climates~\cite{iea}, this reduction coincides with the hours in which the system is most stressed. In the temperate climate the corresponding figure is six to eight times smaller (\vval{MEL_SP-graded_w6-flex_wm2}--\vval{MEL_AS-graded_w6-flex_wm2}\,W\,m$^{-2}$), which suggests that aggregators should prioritize buildings in hot climates and those with controllable ventilation.
+
+\emph{Reliability.} A demand-response resource is valued for the reduction it can be counted on to deliver, not for its average. The graded controller delivered a reduction on every event day in every configuration, whereas margin-based comfort protection, acting on setpoints alone, failed to respond on 20--63\,\% of event days and on some days increased demand. This failure is not visible in average savings or in comfort statistics, but it directly reduces the capacity an aggregator could offer. Avoiding fallback collapse is therefore a matter of grid value as well as of building performance. Protecting comfort also guards against occupant overrides, which remove the reduction entirely~\cite{P29}, so a controller that keeps occupants comfortable is likely to deliver more reliable flexibility in practice than its simulated savings alone suggest.
+
+\emph{Load shape.} In New Delhi the ventilation layer lowered demand both during and after events, avoiding the rebound peak that often follows setpoint-based DR~\cite{P54,yin}. With setpoint control alone, the predictive controllers produced small rebounds and the margin-based controllers the largest. Short coincident recoveries can, however, raise the highest five-minute demand within an event even when the average falls. Where DR is procured as capacity measured at the maximum, peak power and recovery coincidence should enter the controller's objective, a change that the graded structure accommodates without modification. A further step would be to coordinate many such buildings, so that an aggregator can schedule their individual comfort budgets against a system-level target, in the spirit of aggregate models of thermostatically controlled loads~\cite{hao,mathieu}.
+
+\subsection{A control-engineering view}
+The linear analysis links these empirical findings to the dynamics of the building. The model is stable and fully controllable, so the setpoint changes available to the controller can in principle steer every thermal state. The difficulty is therefore not a lack of authority but the slow storage mode, which makes every temperature excursion persist for the length of the prediction horizon. The difference in bandwidth between zones explains why zone-specific actions are valuable: where cooling is active at the operating point, a setback takes effect within one or two decisions and can be reversed quickly, whereas elsewhere it acts slowly and is effectively irreversible within an event. Describing the controller as a block diagram, with its integrator, memory, rate transition and saturation made explicit, offers a direct route to implementation in standard control environments.
+
+\subsection{Limitations and future work}
+The evaluation covers one five-zone building model in two climates, uses typical-year rather than measured weather, and replays measured classroom presence with assumed numbers of occupants. The New Delhi study places the occupancy patterns of an Australian campus in Indian weather, which preserves their statistical character but not local timetables. The ventilation layer adjusts outdoor air only, because the terminal minimum airflow could not be changed during a run in this EnergyPlus model; zone-level airflow reset, as specified in Guideline~36, would add savings that are not counted here. The comfort band and thresholds are experimental choices that complement, rather than replace, standard comfort models~\cite{ashrae55}, and indoor air quality under reduced outdoor air was not evaluated beyond maintaining the per-person rate of Eq.~\eqref{eq:oa}. The linear analysis is local, describing the predictive model rather than the simulated building, and the block diagrams document the implemented signal flow rather than executable Simulink models.
+
+The most important limitation is the one revealed in Section~\ref{sec:v4}: any comfort test is only as good as the model behind it. During the hottest week, a model calibrated in cooler weather admitted a setback whose effect it underestimated, and a single decision used up the comfort budget of a whole stay. Several extensions follow from this. Models should be calibrated on data that span the expected operating range, or recalibrated online, and the safety margin should widen as conditions move away from those seen in calibration. The graded tests could be based on calibrated prediction intervals, for example conformal intervals at several coverage levels, which would give each level an explicit statistical meaning. Where peak reduction rather than energy is the service sold, peak power and the coincidence of recoveries should enter the objective. Finally, the controller is ready for shadow-mode trials in an instrumented building, where measured temperatures can validate its comfort predictions before it is allowed to act.
+
+\section{Conclusions}\label{sec:conclusions}
+This study asked how a predictive controller should protect occupant comfort during cooling demand response when its predictions are uncertain. When comfort is measured as discomfort accumulated over a person's stay, a fixed safety margin compounds along the prediction horizon and frequently leaves the controller with no acceptable command. In the temperate study the fixed-margin controller fell back to its backup rule at \RFixSixFallback\,\% of decisions, saved only \RFixSixSave\,\% of HVAC electricity, raised the event peak and caused more serious comfort violations than any alternative. Softening the constraint with an exact penalty restored feasibility but not performance.
+
+Feasibility-graded recovery control removes this failure by applying a short, nested sequence of comfort tests and optimizing within the strictest test that can be met. It never leaves the optimizer without a choice. In the temperate climate it saved \RFgSixSave--\RFgTwoSave\,\% of HVAC electricity across six occupancy replays with no serious discomfort episode, and ablation showed that each of its elements contributes to that result. Anticipating the building's recovery response inside the prediction left energy use unchanged but reduced the worst discomfort episode by about two-thirds.
+
+The approach carried over to a hot climate and combined well with an occupancy-based ventilation sequence. In a New Delhi summer the ventilation sequence alone reduced HVAC electricity by \vval{DEL_AS-native-total_pct}\,\%, and FGRC raised the reduction to \vval{DEL_AS-graded_w6-total_pct}\,\% overall and \vval{DEL_AS-graded_w6-event_pct}\,\% during events, while lowering the event peak. The savings-first predictive controllers reached 30--31\,\% but caused two to four times as many serious discomfort episodes. In every configuration FGRC saved 1.0--5.2\,kWh more per event day than the margin-based alternatives. Across all settings, the energy cost of its comfort protection was 1.6--3.0 percentage points of HVAC electricity, a quantity that DR programmes can now weigh explicitly. For the electricity system, the more important result is reliability: graded control delivered a demand reduction on every event day, with no rebound in New Delhi when combined with ventilation control (0.05\,kW in Melbourne), whereas margin-based protection, acting on setpoints alone, failed to respond on many event days. Firm and predictable flexibility of this kind is what aggregators and system operators need from buildings.
+
+Finally, comfort protection proved only as reliable as the model's knowledge of the conditions it faced. Under extreme heat beyond the range used for calibration, one poorly predicted decision exhausted the comfort budget of an entire stay. For hot climates, ensuring that predictive models are calibrated across the full range of expected weather is at least as important as the design of the comfort test itself.
+
+\section*{CRediT authorship contribution statement}
+All authors contributed to the conceptualization, methodology, software, analysis and writing of this study, and all authors read and approved the final manuscript.
+
+\section*{Declaration of competing interest}
+The authors declare that they have no known competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Data availability}
+Controller code, simulation outputs for all 264 closed-loop runs and the four commissioning runs, block-diagram sources and analysis scripts are available from the authors. The weather files are available from Climate.OneBuilding.Org~\cite{tmyx}. The occupancy data are available from the ASHRAE Global Occupant Behavior Database~\cite{globalob}.
+
+\section*{Acknowledgements}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\FloatBarrier
+\appendix
+\section{Reproducibility}\label{app:repro}
+All result figures, and all tables except the descriptive Tables~\ref{tab:lit}, \ref{tab:building}, \ref{tab:settings} and \ref{tab:controllers}, are generated by scripts directly from the simulation outputs; no number in them was typed by hand. The workflow is as follows. \texttt{run\_v3.py} and \texttt{run\_ablation.py} run the temperate-climate simulations; \texttt{analyze\_v3.py} computes the per-replay, combined, daily and paired statistics; \texttt{control\_analysis.py} performs the linearization and the pole--zero, step and frequency analysis; \texttt{tables\_v3.py}, \texttt{numbers\_v3.py} and \texttt{numbers\_extra.py} write the LaTeX tables and in-text values; \texttt{figures\_color.py} draws the result figures in the MATLAB default colour order; and \texttt{simulink\_fgrc.py} draws the block diagrams. For the hot-climate and ventilation study, \texttt{building\_v4.py} and \texttt{simulate\_v4.py} handle the change of climate, the time shift and the ventilation layer; \texttt{commission\_v4.py} runs commissioning and recalibrates the model and safety margins for each configuration; \texttt{run\_v4.py} runs the simulations; \texttt{analyze\_v4.py} computes the savings over the four accounting periods and the paired and replay-level statistics; and \texttt{tables\_v4.py} and \texttt{figures\_v4.py} produce the corresponding tables and figures. Every simulation stores its configuration, input file hashes and completion status, and the analysis rejects any run whose number of time steps differs from the expected value.
+
+{\footnotesize\setlength{\itemsep}{0pt}\input{refs}}
+\end{document}

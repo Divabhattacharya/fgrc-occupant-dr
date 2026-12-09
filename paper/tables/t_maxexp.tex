@@ -1,0 +1,25 @@
+\begin{table*}[!t]
+\centering
+\caption{Worst occupied-episode exposure (K\,h) in each replay, and pooled event-window reduction (kWh).}
+\label{tab:maxexp}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+ & Feb--A & Feb--B & Feb--C & Dec--A & Dec--B & Dec--C & Event red.\\
+\midrule
+Native & 0.078 & 0.078 & 0.078 & 0.056 & 0.056 & 0.056 & 0.0\\
+Reactive & 0.355 & 0.407 & 0.382 & 0.249 & 0.401 & 0.180 & 87.6\\
+Scenario MPC ($w=2$) & 0.146 & 0.467 & 0.325 & 0.196 & 0.120 & 0.060 & 85.4\\
+Scenario MPC ($w=6$) & 0.161 & 0.860 & 0.460 & 0.224 & 0.152 & 0.307 & 91.1\\
+Episode budget ($w=2$) & 0.295 & 0.249 & 0.311 & 0.215 & 0.253 & 0.337 & 84.2\\
+Episode budget ($w=6$) & 0.211 & 0.460 & 0.228 & 0.183 & 0.219 & 0.284 & 87.1\\
+Soft recovery ($w=2$) & 0.144 & 0.094 & 0.325 & 0.196 & 0.121 & 0.056 & 84.2\\
+Soft recovery ($w=6$) & 0.109 & 0.194 & 0.259 & 0.139 & 0.117 & 0.288 & 92.6\\
+Fixed-margin ($w=6$) & 0.381 & 0.460 & 0.463 & 0.401 & 0.462 & 0.314 & 7.9\\
+\textbf{FGRC} ($w=2$) & 0.078 & 0.078 & 0.078 & 0.056 & 0.075 & 0.056 & 52.8\\
+\textbf{FGRC} ($w=6$) & 0.078 & 0.078 & 0.078 & 0.059 & 0.056 & 0.063 & 57.1\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

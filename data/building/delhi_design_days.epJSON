@@ -1,0 +1,50 @@
+{
+ "Site:Location": {
+  "NEW_DELHI_IND Design_Conditions": {
+   "elevation": 214.9,
+   "latitude": 28.59,
+   "longitude": 77.22,
+   "time_zone": 5.5
+  }
+ },
+ "SizingPeriod:DesignDay": {
+  "NEW DELHI Ann Clg 1% Condns DB=>MWB": {
+   "month": 6,
+   "day_of_month": 21,
+   "day_type": "SummerDesignDay",
+   "maximum_dry_bulb_temperature": 40.8,
+   "daily_dry_bulb_temperature_range": 11.5,
+   "dry_bulb_temperature_range_modifier_type": "DefaultMultipliers",
+   "humidity_condition_type": "WetBulb",
+   "wetbulb_or_dewpoint_at_maximum_dry_bulb": 24.0,
+   "daily_wet_bulb_temperature_range": 3.7,
+   "barometric_pressure": 98770.0,
+   "wind_speed": 3.6,
+   "wind_direction": 320,
+   "rain_indicator": "No",
+   "snow_indicator": "No",
+   "daylight_saving_time_indicator": "No",
+   "solar_model_indicator": "ASHRAETau2017",
+   "ashrae_clear_sky_optical_depth_for_beam_irradiance_taub_": 0.848,
+   "ashrae_clear_sky_optical_depth_for_diffuse_irradiance_taud_": 1.403
+  },
+  "NEW DELHI Ann Htg 99% Condns DB": {
+   "month": 1,
+   "day_of_month": 21,
+   "day_type": "WinterDesignDay",
+   "maximum_dry_bulb_temperature": 7.1,
+   "daily_dry_bulb_temperature_range": 0.0,
+   "dry_bulb_temperature_range_modifier_type": "DefaultMultipliers",
+   "humidity_condition_type": "WetBulb",
+   "wetbulb_or_dewpoint_at_maximum_dry_bulb": 7.1,
+   "barometric_pressure": 98770.0,
+   "wind_speed": 0.5,
+   "wind_direction": 270,
+   "rain_indicator": "No",
+   "snow_indicator": "No",
+   "daylight_saving_time_indicator": "No",
+   "solar_model_indicator": "ASHRAEClearSky",
+   "sky_clearness": 0.0
+  }
+ }
+}

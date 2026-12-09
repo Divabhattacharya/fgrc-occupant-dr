@@ -1,0 +1,21 @@
+\begin{table*}[!t]
+\centering
+\caption{Attribution of pooled HVAC electricity savings (kWh, six replays) to daily periods. Negative values indicate additional consumption relative to native operation. Non-event days: the two native tail days of each replay plus weekends.}
+\label{tab:decomp}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccccc}
+\toprule
+Controller & $<$12:00 & 12--14 & Event 14--18 & Recovery 18--20 & $>$20:00 & Net & Event share (\%) & Non-event days\\
+\midrule
+Reactive & 21.0 & 24.4 & 87.6 & 1.0 & -0.0 & 134.0 & 65.4 & -0.00\\
+Scenario MPC ($w=6$) & 40.5 & 5.7 & 91.1 & -1.9 & -0.0 & 135.4 & 67.3 & -0.00\\
+Episode budget ($w=6$) & 44.8 & 12.6 & 87.1 & -1.9 & -0.0 & 142.6 & 61.1 & -0.00\\
+Soft recovery ($w=6$) & 39.6 & 4.4 & 92.6 & -1.5 & -0.0 & 135.2 & 68.5 & -0.00\\
+Fixed-margin ($w=6$) & 19.3 & 0.2 & 7.9 & -6.5 & -0.0 & 20.9 & 37.6 & -0.00\\
+\textbf{FGRC} ($w=6$) & 33.9 & 4.9 & 57.1 & -1.1 & -0.0 & 94.9 & 60.2 & -0.00\\
+\textbf{FGRC} ($w=2$) & 34.0 & 19.3 & 52.8 & -1.0 & -0.0 & 105.1 & 50.2 & -0.00\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}

@@ -1,0 +1,24 @@
+\begin{table}[!t]
+\centering
+\caption{Hold-out accuracy of the thermal--electrical predictor (ensemble of five ridge models). The independent check repeats validation with a different excitation seed on the same held-out days without refitting. Thresholds were fixed before model selection.}
+\label{tab:validation}
+\footnotesize
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Metric & Hold-out & Independent seed & Gate\\
+\midrule
+Zone 1 one-step RMSE (K) & 0.051 & 0.057 & 0.35\\
+Zone 2 one-step RMSE (K) & 0.079 & 0.075 & 0.35\\
+Zone 3 one-step RMSE (K) & 0.071 & 0.068 & 0.35\\
+Zone 4 one-step RMSE (K) & 0.073 & 0.071 & 0.35\\
+Zone 5 one-step RMSE (K) & 0.045 & 0.045 & 0.35\\
+Three-hour rollout MAE (K) & 0.309 & -- & --\\
+Three-hour p95 worst-zone error (K) & 1.379 & 1.412 & 1.50\\
+Interval HVAC electricity MAE (kWh) & 0.0096 & 0.0100 & --\\
+Training / validation intervals & 2,880 / 1,152 & -- & --\\
+Ridge penalty $\lambda_R$ & 100 & -- & --\\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
